@@ -29,13 +29,23 @@
 > **Original features**: A FinalShell-style SSH client written in Go with the MyGo UI toolkit, including server monitoring, SFTP file management, multiple windows, key management, quick commands, SSH tunnels and customizable layouts.
 >
 > **Changes in this branch (`release/0.5.15`)**:
-> - Horizontal session tabs at the top of the window; the left panel keeps Connections only, with connection manager, settings and new-connection buttons in its header
-> - Command bar icon buttons for Send, Paste and Send, History and Split; command completion (enabled by default, can be disabled in settings)
-> - Telnet and serial connections, plus ZMODEM (rz/sz) file transfer for SSH sessions
-> - OpenWrt / router command presets and extra command presets, with checkable groups and command descriptions on hover
-> - Monitor panel fixes: CPU, memory and process list display, memory usage percentage, load left-aligned with uptime right-aligned on one line, System Info moved to the bottom-right panel
+>
+> **Style (UI / layout / interaction appearance)**
+> - Horizontal session tabs at the top of the window; the left panel keeps Connections only, with connection manager, settings and new-connection icons in its header
+> - Icon buttons in the command bar for Send, Paste and Send, History and Split
+> - System Info moved to a bottom-panel tab on the lower right, removing the old top-left button; load left-aligned with uptime right-aligned on one row
+> - Command presets support checkable groups and show descriptions on hover
+>
+> **Features (new capabilities / data / logic)**
+> - Telnet and serial connections
+> - ZMODEM (rz/sz) file transfer for SSH sessions
+> - Command completion (enabled by default, can be disabled in settings)
+> - OpenWrt / router command presets and extra command presets (opkg / apk groups)
+> - Monitor fixes for CPU, memory and process lists, plus memory usage percentage and per-process memory share
 > - Imported key names default to the folder containing the private key
 > - Version pinned to `0.5.15`
+>
+> See [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md) for the detailed classification, affected files and merge notes.
 
 <p align="center">
   <img src="docs/screenshots/main-en.png" alt="Finallyshell's main window: server monitor, session list, terminal and file panel">
