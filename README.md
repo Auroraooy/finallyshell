@@ -23,6 +23,20 @@
   <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#keyboard-shortcuts">Shortcuts</a> · <a href="docs/en/features.md">Full documentation</a>
 </p>
 
+> [!NOTE]
+> **This branch is based on the original project**: [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell), by [TooonyChen](https://github.com/TooonyChen).
+>
+> **Original features**: A FinalShell-style SSH client written in Go with the MyGo UI toolkit, including server monitoring, SFTP file management, multiple windows, key management, quick commands, SSH tunnels and customizable layouts.
+>
+> **Changes in this branch (`release/0.5.15`)**:
+> - Horizontal session tabs at the top of the window; the left panel keeps Connections only, with connection manager, settings and new-connection buttons in its header
+> - Command bar icon buttons for Send, Paste and Send, History and Split; command completion (enabled by default, can be disabled in settings)
+> - Telnet and serial connections, plus ZMODEM (rz/sz) file transfer for SSH sessions
+> - OpenWrt / router command presets and extra command presets, with checkable groups and command descriptions on hover
+> - Monitor panel fixes: CPU, memory and process list display, memory usage percentage, load left-aligned with uptime right-aligned on one line, System Info moved to the bottom-right panel
+> - Imported key names default to the folder containing the private key
+> - Version pinned to `0.5.15`
+
 <p align="center">
   <img src="docs/screenshots/main-en.png" alt="Finallyshell's main window: server monitor, session list, terminal and file panel">
 </p>

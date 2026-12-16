@@ -23,6 +23,20 @@
   <a href="#安装">安装</a> · <a href="#功能">功能</a> · <a href="#快捷键">快捷键</a> · <a href="docs/zh-CN/features.md">完整文档</a>
 </p>
 
+> [!NOTE]
+> **本分支基于原作者项目修改**：上游仓库为 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell)，原作者 GitHub：[TooonyChen](https://github.com/TooonyChen)。
+>
+> **原项目功能**：Go 编写的 FinalShell 风格 SSH 客户端（基于 MyGo 界面库），支持服务器监控、SFTP 文件管理、多窗口、密钥管理、快捷命令、SSH 隧道、布局自定义等。
+>
+> **本分支 `release/0.5.15` 的改动**：
+> - 会话标签移到窗口顶部横向显示，左侧只保留连接面板；连接管理器、设置和新建连接入口移到连接面板右上角
+> - 命令输入栏新增图标按钮：发送、粘贴并发送、命令历史、分屏；新增命令补全功能（默认开启，可在设置中关闭）
+> - 新增 Telnet 与串口连接，支持 SSH 会话的 ZMODEM 文件传输（rz/sz）
+> - 新增 OpenWrt/路由器命令预设与扩展命令预设，支持按分组勾选显示、鼠标悬停查看命令说明
+> - 监控面板修复：内存、CPU、命令列表正常显示，新增内存占用百分比；负载靠左、运行时间靠右；系统信息改为右下面板显示
+> - 密钥导入时默认名称改为私钥所在文件夹名
+> - 版本号固定为 `0.5.15`
+
 <p align="center">
   <img src="docs/screenshots/main-zh-CN.png" alt="Finallyshell 主窗口：服务器监控、会话列表、终端和文件面板">
 </p>
