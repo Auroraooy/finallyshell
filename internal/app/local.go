@@ -178,12 +178,33 @@ func localUnavailable(c *ui.Context) {
 	})
 }
 
-// localMonitor is the server monitor's place for a local terminal: a
-// muted line, no stats, no polling.
-func localMonitor(c *ui.Context) {
+// unavailablePage is what a page of the bottom panel that reads a server
+// shows for a session that has none: a local terminal, a Telnet host or
+// a serial port.
+func unavailablePage(c *ui.Context, s *Session) {
+	msg := locales.LocalNotAvailable()
+	if !s.isLocal() {
+		msg = locales.PlainNotAvailable()
+	}
+	ui.Column(c.Key("plain-unavailable")).Grow(1).Children(func() {
+		widgets.Muted(c, msg).Padding(12)
+	})
+}
+
+// localMonitor is the server monitor's place for a session without a
+// server: a muted line, no stats, no polling.
+func localMonitor(c *ui.Context, s *Session) {
+	icon, label := "laptop", locales.LocalTerminal()
+	switch {
+	case s == nil || s.isLocal():
+	case s.Host != nil && s.Host.IsSerial():
+		icon, label = "cable", locales.SerialTerminal()
+	default:
+		icon, label = "network", locales.TelnetTerminal()
+	}
 	ui.Row(c).FillWidth().Padding(10, 10, 8, 10).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Icon(c, icons.Get("laptop")).FontSize(14).TextColor(theme.TextMuted)
-		widgets.Muted(c, locales.LocalTerminal()).SingleLine().MinWidth(0).Shrink(1)
+		ui.Icon(c, icons.Get(icon)).FontSize(14).TextColor(theme.TextMuted)
+		widgets.Muted(c, label).SingleLine().MinWidth(0).Shrink(1)
 	})
 }
 

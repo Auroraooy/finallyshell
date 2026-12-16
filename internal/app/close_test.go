@@ -59,6 +59,9 @@ func coloredSession(t *testing.T, a *App, name string, color int) *Session {
 // rowCenter is the middle of the session row of name.
 func rowCenter(t *testing.T, tt *ui.Tester, name string) (x, y float32) {
 	t.Helper()
+	if r, ok := tt.AccessByRole(ui.RoleListItem, name); ok && !r.Offscreen {
+		return r.Bounds.X + r.Bounds.W/2, r.Bounds.Y + r.Bounds.H/2
+	}
 	r, ok := tt.Find(name)
 	if !ok {
 		t.Fatalf("no row %q; texts %q", name, tt.Texts())
@@ -77,15 +80,28 @@ var closeWith = map[string]func(t *testing.T, a *App, tt *ui.Tester, row int){
 		tt.Key(closeTab.Mods, closeTab.Key)
 	},
 	"button": func(t *testing.T, a *App, tt *ui.Tester, row int) {
-		// The close button shows on the selected row, and on the row
-		// under the pointer.
-		btn, ok := tt.Find(locales.CloseSession())
+		// The close button shows on the selected tab, and on the tab under
+		// the pointer.
+		name := a.sessions[row].label()
+		r, ok := tt.AccessByRole(ui.RoleListItem, name)
 		if !ok {
-			t.Fatalf("no close button; texts %q", tt.Texts())
+			t.Fatalf("no tab %q", name)
 		}
-		_, y := rowCenter(t, tt, a.sessions[row].label())
-		tt.Move(btn.X+btn.W/2, y)
-		tt.ClickAt(btn.X+btn.W/2, y)
+		tt.Move(r.Bounds.X+r.Bounds.W/2, r.Bounds.Y+r.Bounds.H/2)
+		tt.Frame()
+		var btn ui.AccessInfo
+		found := false
+		for _, n := range tt.AccessAll() {
+			if n.Role == ui.RoleButton && n.Name == locales.CloseSession() &&
+				n.Bounds.X >= r.Bounds.X && n.Bounds.X <= r.Bounds.X+r.Bounds.W {
+				btn, found = n, true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("no close button on tab %q; texts %q", name, tt.Texts())
+		}
+		tt.ClickAt(btn.Bounds.X+btn.Bounds.W/2, btn.Bounds.Y+btn.Bounds.H/2)
 	},
 	"menu": func(t *testing.T, a *App, tt *ui.Tester, row int) {
 		tt.RightClickAt(rowCenter(t, tt, a.sessions[row].label()))

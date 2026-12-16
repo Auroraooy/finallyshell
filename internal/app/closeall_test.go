@@ -10,42 +10,40 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// blankSpot is a point near the bottom of the empty list and screenshot
-// fixtures.
-func blankSpot(tt *ui.Tester) (x, y float32) {
-	tt.Frame()
-	return 100, 800
-}
-
-// closeAllFromBlank chooses "Close all" in the menu of the list's blank
-// area.
-func closeAllFromBlank(t *testing.T, a *App, tt *ui.Tester) {
+// stripBlank is a point in the empty part of the session tab strip, just
+// left of its + button.
+func stripBlank(t *testing.T, tt *ui.Tester) (x, y float32) {
 	t.Helper()
 	tt.Frame()
-	list, ok := tt.AccessByRole(ui.RoleList, "")
+	plus, ok := tt.AccessByRole(ui.RoleButton, locales.NewTab())
 	if !ok {
-		t.Fatal("no session list")
+		t.Fatal("no + button in the session tab strip")
 	}
-	last := listLabel(a.sessions[len(a.sessions)-1])
-	row, ok := tt.AccessByRole(ui.RoleListItem, last)
-	if !ok || row.Offscreen {
-		t.Fatalf("last session row %q is not visible", last)
-	}
-	rowBottom := row.Bounds.Y + row.Bounds.H
-	listBottom := list.Bounds.Y + list.Bounds.H
-	if rowBottom >= listBottom {
-		t.Fatalf("no blank space below the session rows: last row ends at %g, list ends at %g", rowBottom, listBottom)
-	}
-	tt.RightClickAt(list.Bounds.X+list.Bounds.W/2, (rowBottom+listBottom)/2)
+	return plus.Bounds.X - 18, plus.Bounds.Y + plus.Bounds.H/2
+}
+
+// closeAllFromStrip chooses "Close all" in the menu of the session tab
+// strip's blank area.
+func closeAllFromStrip(t *testing.T, a *App, tt *ui.Tester) {
+	t.Helper()
+	x, y := stripBlank(t, tt)
+	tt.RightClickAt(x, y)
 	if err := tt.ChooseMenuItem(locales.CloseAllSessions()); err != nil {
 		t.Fatalf("%v; menu %q", err, tt.Menu())
 	}
 	tt.Frame()
+	tt.Frame()
 }
 
-// The blank area of the session list has a menu with "Close all" alone,
-// right under the last row and down to the bottom; the rows keep the
-// menus they had.
+// closeAllFromBlank is closeAllFromStrip, under the name the older tests
+// call.
+func closeAllFromBlank(t *testing.T, a *App, tt *ui.Tester) {
+	t.Helper()
+	closeAllFromStrip(t, a, tt)
+}
+
+// The blank area of the session tab strip has a menu with "Close all"
+// and Layout; the tabs keep the menus they had.
 func TestCloseAllMenu(t *testing.T) {
 	a, p, tt, web, db := panelApp(t)
 	a.NewTab()
@@ -58,42 +56,36 @@ func TestCloseAllMenu(t *testing.T) {
 		t.Fatalf("rows %q, want %q", got, want)
 	}
 	var centers [][2]float32
-	for _, name := range []string{"web-1", locales.TabProcesses(), "db-1", locales.NotConnected()} {
+	for _, s := range a.sessions {
+		name := listLabel(s)
+		if s.isPanelTab() {
+			name = panelTabName(s)
+		}
 		x, y := rowCenter(t, tt, name)
 		centers = append(centers, [2]float32{x, y})
 	}
-	last := centers[len(centers)-1]
-	rowH := last[1] - centers[len(centers)-2][1]
-	// Under the last row, at the left, the middle and the right of the
-	// list, and far below.
-	for _, at := range [][2]float32{
-		{last[0], last[1] + rowH},
-		{last[0] - 80, last[1] + rowH},
-		{last[0] + 80, last[1] + rowH},
-		{last[0], 800},
-	} {
-		tt.RightClickAt(at[0], at[1])
-		if got := tt.Menu(); !slices.Equal(got, only) {
-			t.Errorf("menu at %v: %q, want %q", at, got, only)
-		}
-		tt.CloseMenu()
-		tt.Frame()
+	x, y := stripBlank(t, tt)
+	tt.RightClickAt(x, y)
+	if got := tt.Menu(); !slices.Equal(got, only) {
+		t.Errorf("blank strip menu %q, want %q", got, only)
 	}
+	tt.CloseMenu()
+	tt.Frame()
 
-	// A row shows its own menu, without "Close all": a session's, the
-	// panel row's and a new tab's.
+	// A tab shows its own menu, without "Close all": a session's, the
+	// panel window's and a new tab's.
 	for i, s := range a.sessions {
 		tt.RightClickAt(centers[i][0], centers[i][1])
 		got := tt.Menu()
 		tt.CloseMenu()
 		tt.Frame()
 		if len(got) == 0 || got[len(got)-1] != locales.Close() || slices.Contains(got, locales.CloseAllSessions()) {
-			t.Errorf("menu of row %q: %q", listLabel(s), got)
+			t.Errorf("menu of tab %q: %q", listLabel(s), got)
 		}
 		switch {
 		case s.isPanelTab():
 			if want := []string{locales.ShowPanelWindow(), "-", locales.Close()}; !slices.Equal(got, want) {
-				t.Errorf("panel row's menu %q, want %q", got, want)
+				t.Errorf("panel tab's menu %q, want %q", got, want)
 			}
 		case s.isNewTab():
 			if len(got) != 1 {
@@ -109,17 +101,9 @@ func TestCloseAllMenu(t *testing.T) {
 		t.Fatalf("looking at the menus changed the list: %q", rowNames(a))
 	}
 
-	// With no session the item is there, disabled.
-	closeAllFromBlank(t, a, tt)
-	if len(a.sessions) != 0 || !tt.HasText(locales.NoSessions()) {
+	closeAllFromStrip(t, a, tt)
+	if len(a.sessions) != 0 || tt.HasText(locales.NoSessions()) {
 		t.Fatalf("rows left %q", rowNames(a))
-	}
-	tt.RightClickAt(blankSpot(tt))
-	if got := tt.Menu(); !slices.Equal(got, only) {
-		t.Fatalf("menu of the empty list %q", got)
-	}
-	if err := tt.ChooseMenuItem(locales.CloseAllSessions()); err == nil {
-		t.Error("Close all is enabled with no session")
 	}
 }
 
@@ -179,7 +163,7 @@ func TestCloseAllMixed(t *testing.T) {
 	}
 	// Not the app's shutdown: the saved hosts and the editor are as they
 	// were, and a new tab opens.
-	if a.fe.discard || len(a.hosts.Live()) != hosts || !tt.HasText(locales.NoSessions()) {
+	if a.fe.discard || len(a.hosts.Live()) != hosts || tt.HasText(locales.NoSessions()) {
 		t.Error("Close all went through the app's shutdown")
 	}
 	a.NewTab()
@@ -280,7 +264,8 @@ func TestCloseAllShots(t *testing.T) {
 			tt.SetLocale(lang)
 			p.tt = tt
 			tt.Frame()
-			tt.RightClickAt(blankSpot(tt))
+			x, y := stripBlank(t, tt)
+			tt.RightClickAt(x, y)
 			if got := tt.Menu(); !slices.Equal(got, []string{locales.CloseAllSessions(), "-", locales.LayoutMenuItem()}) {
 				t.Fatalf("menu %q", got)
 			}

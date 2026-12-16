@@ -275,6 +275,10 @@ type Settings struct {
 	// NoCommandBarCommands turns off completing command names with Tab,
 	// which lists the commands on the server's PATH once a session.
 	NoCommandBarCommands bool `json:"noCommandBarCommands,omitempty"`
+	// NoCommandBarAutoComplete turns off the completion popup that opens
+	// as the bar is typed in, for command names, subcommands, options and
+	// paths; Tab still opens the popups.
+	NoCommandBarAutoComplete bool `json:"noCommandBarAutoComplete,omitempty"`
 	// NoServerHistory keeps the history picker from reading the server's
 	// ~/.bash_history and ~/.zsh_history.
 	NoServerHistory bool `json:"noServerHistory,omitempty"`

@@ -152,17 +152,43 @@ func readSmallFile(path string) ([]byte, error) {
 	return data, nil
 }
 
-// keyNameOf is the name a key file suggests: its name without .pem,
-// .key or .ppk.
+// keyNameOf is the name a key file suggests: the name of the folder it
+// sits in, as keys are commonly kept one to a folder under a generic
+// file name (id_ed25519, id_rsa), and the file's own name, without .pem,
+// .key or .ppk, where that folder names nothing: no folder at all, a
+// file beside the root of a drive, or the default store ~/.ssh.
 func keyNameOf(path string) string {
-	name := filepath.Base(strings.ReplaceAll(path, `\`, "/"))
+	p := strings.ReplaceAll(strings.TrimSpace(path), `\`, "/")
+	// ~/.ssh holds every key of the machine: there the file's own name
+	// tells more than the folder's.
+	if filepath.Base(filepath.Dir(p)) != ".ssh" {
+		if name := keyFolderName(p); name != "" {
+			return name
+		}
+	}
+	name := filepath.Base(p)
 	for _, ext := range []string{".pem", ".key", ".ppk", ".PEM", ".KEY"} {
 		name = strings.TrimSuffix(name, ext)
 	}
-	if name == "" || name == "." || name == "/" {
+	if name == "" || name == "." || name == "/" || name == `\` || strings.HasSuffix(name, ":") {
 		return "key"
 	}
 	return name
+}
+
+// keyFolderName is the name of the folder holding p: its leading dot
+// dropped, as in ~/.ssh, and empty where the folder names nothing that
+// would make a key's name of its own.
+func keyFolderName(p string) string {
+	dir := strings.TrimLeft(filepath.Base(filepath.Dir(p)), ".")
+	switch dir {
+	case "", "/", `\`:
+		return ""
+	}
+	if strings.HasSuffix(dir, ":") {
+		return ""
+	}
+	return dir
 }
 
 // keyDialogProblems are what is wrong with the dialog's fields, by field:

@@ -84,6 +84,29 @@ func TestProcsCPUDeltas(t *testing.T) {
 	}
 }
 
+// A ps with neither -e nor -o, as on OpenWrt: /proc gives the pid, the
+// ppid and the rss, ps w the user and the command line, and a process ps
+// w does not name keeps neither.
+func TestParseProcRows(t *testing.T) {
+	rows := "1 0 336\n1501 1 7930\n2001 1 56\n"
+	psw := "  PID USER       VSZ STAT COMMAND\n" +
+		"    1 root      1792 S    /sbin/procd\n" +
+		" 1501 root     31000 S    /usr/bin/dockerd --host=unix:///var/run/docker.sock\n"
+	got := parseProcRows(rows, psw)
+	if len(got) != 3 {
+		t.Fatalf("got %d processes: %+v", len(got), got)
+	}
+	if p := got[0]; p.PID != 1 || p.PPID != 0 || p.RSS != 336*1024 || p.User != "root" || p.Args != "/sbin/procd" {
+		t.Errorf("first: %+v", p)
+	}
+	if p := got[1]; p.RSS != 7930*1024 || p.User != "root" || !strings.HasPrefix(p.Args, "/usr/bin/dockerd --host") {
+		t.Errorf("second: %+v", p)
+	}
+	if p := got[2]; p.User != "" || p.Args != "" || p.RSS != 56*1024 {
+		t.Errorf("third: %+v", p)
+	}
+}
+
 func TestParseProcsNotLinux(t *testing.T) {
 	var l ProcessLister
 	out := "---FINALLYSHELL:self---\n12\n---FINALLYSHELL:uname---\nFreeBSD\n---FINALLYSHELL:ps---\n---FINALLYSHELL:end---\n"

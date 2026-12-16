@@ -11,9 +11,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The bottom panel (Files, Transfers, Tunnels, Processes, Network,
-// Commands) can take more room than it has under the terminal, in two
-// ways, each with a button at the right end of its tabs.
+// The bottom panel (Files, Transfers, Tunnels, Processes, System info,
+// Network, Commands) can take more room than it has under the terminal, in
+// two ways, each with a button at the right end of its tabs.
 //
 // Maximized, it fills the main area in place of the terminal: a state of
 // the session (Session.panelMax), which changes nothing in the session
@@ -267,7 +267,7 @@ func (a *App) panelCornerButtons(c *ui.Context, tab int) {
 
 // panelTabNames are the names of the tabs of the bottom panel, by their
 // constants, as a panel row shows them.
-var panelTabNames = [...]func() string{tabFiles: locales.TabFiles, tabTransfers: locales.TabTransfers, tabTunnels: locales.TabTunnels, tabProcesses: locales.TabProcesses, tabNetwork: locales.TabNetwork, tabCommands: locales.TabCommands}
+var panelTabNames = [...]func() string{tabFiles: locales.TabFiles, tabTransfers: locales.TabTransfers, tabTunnels: locales.TabTunnels, tabProcesses: locales.TabProcesses, tabSysInfo: locales.SystemInfo, tabNetwork: locales.TabNetwork, tabCommands: locales.TabCommands}
 
 // panelTabName is the name of the panel row p: its tab's.
 func panelTabName(p *Session) string {

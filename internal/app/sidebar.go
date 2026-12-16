@@ -21,18 +21,18 @@ func (a *App) monitorPanel(c *ui.Context) {
 		s = nil
 	}
 	ui.Scroll(c).Fill().ContextMenu(a.monitorMenu).Children(func() {
-		if s.isLocal() {
-			localMonitor(c)
+		if s.isPlain() {
+			localMonitor(c, s)
 			return
 		}
 		a.serverView(c, s)
 	})
 }
 
-// serverView is a server as the side panel shows it: its IP, the System
-// info button, and its stats, without the parts the user hid. Without a
-// session, or before the first stats, it is the skeleton FinalShell
-// shows: dashes and empty bars.
+// serverView is a server as the side panel shows it: its IP and its
+// stats, without the parts the user hid. Without a session, or before
+// the first stats, it is the skeleton FinalShell shows: dashes and empty
+// bars.
 func (a *App) serverView(c *ui.Context, s *Session) {
 	ui.Column(c).FillWidth().Padding(10, 10, 8, 10).Gap(6).Children(func() {
 		ui.Row(c).Gap(6).Children(func() {
@@ -51,7 +51,6 @@ func (a *App) serverView(c *ui.Context, s *Session) {
 				}
 			}
 		})
-		a.sysInfoButton(c, s)
 		var st *monitor.Stats
 		switch {
 		case s == nil:
@@ -79,8 +78,7 @@ func serverStats(c *ui.Context, st *monitor.Stats, hidden hiddenParts, net netPi
 	}
 	if st == nil {
 		if hidden.shows(partUptime) {
-			ui.Text(c, locales.UptimeUnknown())
-			ui.Text(c, locales.LoadAverage("-"))
+			serverUptimeLoad(c, locales.UptimeUnknown(), locales.LoadAverage("-"))
 		}
 		if hidden.shows(partCPU) {
 			widgets.UsageBar(c, locales.Cpu(), 0, "0%", colors.cpu)
@@ -88,7 +86,7 @@ func serverStats(c *ui.Context, st *monitor.Stats, hidden hiddenParts, net netPi
 			widgets.UsageBar(c, locales.Swap(), 0, "0%", colors.swap)
 		}
 		if hidden.shows(partProcesses) {
-			procTable(c, nil, nil)
+			procTable(c, nil, 0, nil)
 		}
 		if hidden.shows(partNetwork) {
 			netRow(c, 0, 0, "", "", nil)
@@ -104,8 +102,9 @@ func serverStats(c *ui.Context, st *monitor.Stats, hidden hiddenParts, net netPi
 		return
 	}
 	if hidden.shows(partUptime) {
-		ui.Text(c, locales.UptimeDays(int(st.Uptime.Hours()/24)))
-		ui.Text(c, locales.LoadAverage(fmt.Sprintf("%.2f, %.2f, %.2f", st.Load[0], st.Load[1], st.Load[2])))
+		serverUptimeLoad(c,
+			locales.UptimeDays(int(st.Uptime.Hours()/24)),
+			locales.LoadAverage(fmt.Sprintf("%.2f, %.2f, %.2f", st.Load[0], st.Load[1], st.Load[2])))
 	}
 	if hidden.shows(partCPU) {
 		widgets.UsageBar(c, locales.Cpu(), st.CPU/100, fmt.Sprintf("%.0f%%", st.CPU), colors.cpu)
@@ -113,7 +112,7 @@ func serverStats(c *ui.Context, st *monitor.Stats, hidden hiddenParts, net netPi
 		widgets.UsageBar(c, locales.Swap(), ratio(st.SwapUsed, st.SwapTotal), usage(st.SwapUsed, st.SwapTotal), colors.swap)
 	}
 	if hidden.shows(partProcesses) {
-		procTable(c, st.Procs, openProcs)
+		procTable(c, st.Procs, st.MemTotal, openProcs)
 	}
 	if hidden.shows(partNetwork) {
 		netGraph(c, st, net)
@@ -125,6 +124,16 @@ func serverStats(c *ui.Context, st *monitor.Stats, hidden hiddenParts, net netPi
 	if hidden.shows(partDisks) {
 		diskTable(c, st.Disks)
 	}
+}
+
+// serverUptimeLoad is the load on the left and the uptime on the right,
+// above the bars.
+func serverUptimeLoad(c *ui.Context, uptime, load string) {
+	ui.Row(c).Gap(10).Children(func() {
+		ui.Text(c, load).SingleLine().Shrink(0)
+		ui.Spacer(c)
+		ui.Text(c, uptime).SingleLine().Shrink(0)
+	})
 }
 
 func formatMillis(v float64) string { return fmt.Sprintf("%.0f", v) }
@@ -164,8 +173,9 @@ func usage(used, total uint64) string {
 }
 
 // procTable is the processes using the most memory; a click opens the
-// process manager with open, when it is not nil.
-func procTable(c *ui.Context, procs []monitor.Proc, open func()) {
+// process manager with open, when it is not nil. memTotal, when known,
+// turns each one's memory into a share of the server's.
+func procTable(c *ui.Context, procs []monitor.Proc, memTotal uint64, open func()) {
 	headText := colors.procHeadText
 	table := ui.Column(c).Border(1, colors.frame).Background(colors.procTable)
 	if open != nil {
@@ -176,18 +186,29 @@ func procTable(c *ui.Context, procs []monitor.Proc, open func()) {
 	}
 	table.Children(func() {
 		ui.Row(c).Background(colors.procHead).PaddingX(6).Height(20).Children(func() {
-			ui.Text(c, locales.Memory()).Width(54).TextColor(headText).FontSize(12)
-			ui.Text(c, locales.Cpu()).Width(40).TextColor(headText).FontSize(12)
+			ui.Text(c, locales.Memory()).Width(52).TextColor(headText).FontSize(12)
+			ui.Text(c, locales.MemShare()).Width(38).TextColor(headText).FontSize(12)
+			ui.Text(c, locales.Cpu()).Width(36).TextColor(headText).FontSize(12)
 			ui.Text(c, locales.Command()).TextColor(headText).FontSize(12)
 		})
 		for i, p := range procs {
 			ui.Row(c.Key(i)).PaddingX(6).Height(19).Children(func() {
-				ui.Text(c, formatBytes(float64(p.RSS))).Width(54).FontSize(12)
-				ui.Text(c, fmt.Sprintf("%.1f", p.CPU)).Width(40).FontSize(12)
+				ui.Text(c, formatBytes(float64(p.RSS))).Width(52).FontSize(12)
+				ui.Text(c, memShare(p.RSS, memTotal)).Width(38).FontSize(12)
+				ui.Text(c, fmt.Sprintf("%.1f", p.CPU)).Width(36).FontSize(12)
 				ui.Text(c, p.Name).FontSize(12).SingleLine().Grow(1).MinWidth(0)
 			})
 		}
 	})
+}
+
+// memShare is a process's memory as a percentage of the server's, or a
+// dash while the server's is not known.
+func memShare(rss, total uint64) string {
+	if total == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%.1f%%", 100*float64(rss)/float64(total))
 }
 
 func diskTable(c *ui.Context, disks []monitor.Disk) {
@@ -205,72 +226,13 @@ func diskTable(c *ui.Context, disks []monitor.Disk) {
 	})
 }
 
-// sessionPanel is the list of open sessions: the vertical tabs, or the
-// saved connections on the other page of the panel (conntree.go).
+// sessionPanel is the saved connections in their folders
+// (conntree.go), the only page of the panel under the monitor: the
+// session tabs above the terminal show the open sessions.
 func (a *App) sessionPanel(c *ui.Context) {
 	ui.Column(c).Fill().BorderWidth(1, 0, 0, 0).BorderColor(colors.frame).Children(func() {
 		a.leftPanelHeader(c)
-		if a.left.page == leftConnections {
-			a.connectionPage(c)
-			return
-		}
-		// No Key: with one, the list follows the chosen session by it, and
-		// chooses none once that session is gone, even though a.active
-		// already holds the neighbor closeSession picked, which is on the
-		// same row. a.active is the app's: closeSession and moveSessions
-		// keep it on the right row.
-		a.sessList.Selected = &a.active
-		a.sessList.Label = func(i int) string { return listLabel(a.sessions[i]) }
-		// The rows drag themselves, to reorder and to leave the window
-		// (sessiondrag.go), and choose their session as they are clicked.
-		a.startListDrop(len(a.sessions))
-		chosen := -1
-		// A row asks to close its session, which closes once the list is
-		// built: closing it in the row would leave the rows after it to
-		// build with fewer sessions than the list was given.
-		// The same goes for "Close all", in the menu of the list's blank
-		// area, with the Layout page of the options below it: a row has
-		// its own menu, so a right click on one never shows this one.
-		var closing *Session
-		closeAll := false
-		from := a.active
-		list := ui.List(c, &a.sessList, len(a.sessions), func(i int) {
-			s := a.sessions[i]
-			row, closed := a.sessionRow(c, s, i == a.active)
-			switch {
-			case closed:
-				closing = s
-			case !s.isPanelTab() && row.Clicked():
-				chosen = i
-			}
-			a.placeRow(row, i)
-		}).Grow(1).Padding(0, 4, 4, 4).ContextMenu(func(m *ui.Menu) {
-			if m.Item(locales.CloseAllSessions()).Danger().Disabled(len(a.sessions) == 0).Chosen() {
-				closeAll = true
-			}
-			m.Separator()
-			a.layoutMenuItem(m)
-		}).Children(func() {
-			if len(a.sessions) == 0 {
-				widgets.Muted(c, locales.NoSessions()).Padding(8, 10)
-			}
-		})
-		if chosen >= 0 {
-			a.chooseRow(c, chosen)
-		}
-		a.takeListDrop(list)
-		a.leavePanelRow(from) // the keys move over a panel row
-		a.renameKey(c)
-		if later := a.afterList; later != nil {
-			a.afterList = nil
-			later()
-		}
-		switch {
-		case closeAll:
-			a.requestCloseAllSessions()
-		case closing != nil:
-			a.requestCloseSession(closing)
-		}
+		a.connectionPage(c)
 	})
 }
 
@@ -311,34 +273,7 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 		})
 		return row, closed
 	}
-	row.ContextMenu(func(m *ui.Menu) {
-		if m.Item(locales.Reconnect()).Chosen() {
-			a.reconnect(s)
-		}
-		if m.Item(locales.DuplicateSession()).Chosen() {
-			// In a tab of its own, though a new tab is selected.
-			if s.isLocal() {
-				a.openLocal(nil)
-			} else {
-				a.openSessionIn(nil, s.Host)
-			}
-		}
-		a.moveWindowMenu(m, s)
-		m.Separator()
-		if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
-			a.transfers.cancelSession(s)
-			s.stopConnection(true)
-			s.status, s.err = statusClosed, nil
-		}
-		m.Separator()
-		a.paneMenu(m, s)
-		m.Separator()
-		a.renameMenu(m, s)
-		m.Separator()
-		if m.Item(locales.Close()).Danger().Chosen() {
-			closed = true
-		}
-	})
+	row.ContextMenu(func(m *ui.Menu) { a.sessionMenu(m, s, &closed) })
 	// DoubleClicked, not RowDoubleClicked: the row takes the press from
 	// the list's, as it drags its session and chooses it (sessionPanel).
 	renaming := a.renaming(s)
@@ -364,6 +299,45 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 		closed = rowLines(c, name, sub, active, hovered) || closed
 	})
 	return row, closed
+}
+
+// sessionMenu is the context menu of s's row in the list and of its tab
+// above the terminal (sessiontabs.go): reconnecting, a copy in a tab of
+// its own, another window, disconnecting, its panes, its name, and
+// closing it. closed is set when the user chose closing.
+func (a *App) sessionMenu(m *ui.Menu, s *Session, closed *bool) {
+	if s.isNewTab() {
+		if m.Item(locales.Close()).Danger().Chosen() {
+			*closed = true
+		}
+		return
+	}
+	if m.Item(locales.Reconnect()).Chosen() {
+		a.reconnect(s)
+	}
+	if m.Item(locales.DuplicateSession()).Chosen() {
+		// In a tab of its own, though a new tab is selected.
+		if s.isLocal() {
+			a.openLocal(nil)
+		} else {
+			a.openSessionIn(nil, s.Host)
+		}
+	}
+	a.moveWindowMenu(m, s)
+	m.Separator()
+	if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
+		a.transfers.cancelSession(s)
+		s.stopConnection(true)
+		s.status, s.err = statusClosed, nil
+	}
+	m.Separator()
+	a.paneMenu(m, s)
+	m.Separator()
+	a.renameMenu(m, s)
+	m.Separator()
+	if m.Item(locales.Close()).Danger().Chosen() {
+		*closed = true
+	}
 }
 
 // rowText is the name and the line under it of a session row, and its

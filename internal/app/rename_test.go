@@ -68,11 +68,11 @@ func TestRenameSession(t *testing.T) {
 			if s.name != "build" || s.label() != "build" || a.rename.s != nil {
 				t.Fatalf("name %q, label %q, renaming %v", s.name, s.label(), a.rename.s != nil)
 			}
-			if texts := tt.Texts(); !slices.Contains(texts, "build") || slices.Contains(texts, "alpha") {
-				t.Errorf("the row does not show the name; texts %q", tt.Texts())
+			if _, ok := tt.AccessByRole(ui.RoleListItem, "build"); !ok {
+				t.Errorf("the tab does not show the name; texts %q", tt.Texts())
 			}
-			if a.sessList.Label(0) != "build" {
-				t.Errorf("type-to-find reads %q", a.sessList.Label(0))
+			if _, ok := tt.AccessByRole(ui.RoleListItem, "alpha"); ok {
+				t.Errorf("the old tab label remains; texts %q", tt.Texts())
 			}
 			if *saves != 0 {
 				t.Errorf("%d saves", *saves)

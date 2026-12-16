@@ -94,7 +94,7 @@ var (
 		"keepManagerOpen",
 		"fileIconTheme", // only the themes every copy has: see portable
 		"filePathBreadcrumbs", "noFollowTerminalDir", "noAgentIcons",
-		"noCommandBar", "noCommandBarPaths", "noCommandBarHistory", "noCommandBarCommands", "noServerHistory",
+		"noCommandBar", "noCommandBarPaths", "noCommandBarHistory", "noCommandBarCommands", "noCommandBarAutoComplete", "noServerHistory",
 	}
 	localSettings = []string{
 		"sidebarWidth", "monitorPercent", "terminalPercent", "treeWidth",

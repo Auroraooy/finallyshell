@@ -146,13 +146,25 @@ func startApp(t *testing.T) (*App, *fakePlatform, *ui.Tester, map[string]*config
 	return a, p, tt, hosts
 }
 
-// shownInOrder fails unless the texts show, one under the other.
-func shownInOrder(t *testing.T, tt *ui.Tester, texts ...string) {
+// rightText finds text in the main area right of the connections panel,
+// not the same name in the connections list.
+func rightText(a *App, tt *ui.Tester, s string) (ui.Rect, bool) {
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleText && n.Name == s && n.Bounds.X >= a.sideWidth {
+			return n.Bounds, true
+		}
+	}
+	return tt.Find(s)
+}
+
+// shownInOrder fails unless the texts show in the main area, one under
+// the other.
+func shownInOrder(t *testing.T, a *App, tt *ui.Tester, texts ...string) {
 	t.Helper()
 	var last float32 = -1
 	for _, s := range texts {
-		r, ok := tt.Find(s)
-		if !ok {
+		r, ok := rightText(a, tt, s)
+		if !ok || r.X < a.sideWidth {
 			t.Fatalf("%q not shown; texts %q", s, tt.Texts())
 		}
 		if r.Y <= last {
@@ -167,7 +179,7 @@ func TestStartPageListsRecentAndClears(t *testing.T) {
 	if len(a.sessions) != 1 || !a.sessions[0].isNewTab() || a.active != 0 {
 		t.Fatalf("not on a new tab: %d rows, active %d", len(a.sessions), a.active)
 	}
-	shownInOrder(t, tt, locales.RecentHosts(), "db-1", "web-1", "backup", locales.OtherHosts(), "new-app", "ci-runner", "staging", "legacy")
+	shownInOrder(t, a, tt, locales.RecentHosts(), "db-1", "web-1", "backup", locales.OtherHosts(), "new-app", "ci-runner", "staging", "legacy")
 	for _, s := range []string{locales.QuickConnect(), "10.0.0.12", "postgres", locales.NewTab(), "IP -", locales.ClearRecents()} {
 		if !tt.HasText(s) {
 			t.Errorf("missing %q", s)
@@ -193,7 +205,7 @@ func TestStartPageListsRecentAndClears(t *testing.T) {
 	}
 	// The hosts stay listed, by when they were added, without headers.
 	tt.Frame()
-	shownInOrder(t, tt, "new-app", "ci-runner", "db-1", "web-1", "staging", "backup", "legacy")
+	shownInOrder(t, a, tt, "new-app", "ci-runner", "db-1", "web-1", "staging", "backup", "legacy")
 	if tt.HasText(locales.RecentHosts()) || tt.HasText(locales.OtherHosts()) {
 		t.Errorf("headers with no recent hosts; texts %q", tt.Texts())
 	}
@@ -205,8 +217,11 @@ func TestStartPageListsRecentAndClears(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Type("db")
-	if !tt.HasText("db-1") || tt.HasText("new-app") {
-		t.Errorf("search not filtered; texts %q", tt.Texts())
+	if r, ok := rightText(a, tt, "db-1"); !ok || r.X < a.sideWidth {
+		t.Errorf("search did not show db-1; texts %q", tt.Texts())
+	}
+	if r, ok := rightText(a, tt, "new-app"); ok && r.X >= a.sideWidth {
+		t.Errorf("search did not filter new-app; texts %q", tt.Texts())
 	}
 }
 
@@ -236,7 +251,7 @@ func TestStartPageShowsNewHost(t *testing.T) {
 		t.Error("the main window was not redrawn")
 	}
 	tt.Frame()
-	shownInOrder(t, tt, "backup", locales.OtherHosts(), "just-added", "new-app")
+	shownInOrder(t, a, tt, "backup", locales.OtherHosts(), "just-added", "new-app")
 
 	// Duplicated, the copy is newer still.
 	a.duplicateHost(&a.manager, hosts["staging"])
@@ -245,7 +260,7 @@ func TestStartPageShowsNewHost(t *testing.T) {
 		t.Errorf("duplicate created %v, the host %v", dup.CreatedAt, h.CreatedAt)
 	}
 	tt.Frame()
-	shownInOrder(t, tt, locales.OtherHosts(), dup.Title(), "just-added", "new-app")
+	shownInOrder(t, a, tt, locales.OtherHosts(), dup.Title(), "just-added", "new-app")
 }
 
 // TestConnectFromNewTab connects from the start page by a click, by
@@ -415,19 +430,19 @@ func TestNewTabRows(t *testing.T) {
 	a, _, tt, _ := startApp(t)
 	s := demoSession(a, "web-1", "203.0.113.10") // a session after the new tab
 
-	// The "+" button, after the options and local terminal buttons, adds
-	// another new tab and selects it.
-	set, ok := tt.Find(locales.Options())
+	// The "+" button of the session tab strip adds another new tab and
+	// selects it.
+	plus, ok := tt.AccessByRole(ui.RoleButton, locales.NewTab())
 	if !ok {
-		t.Fatal("no options button")
+		t.Fatal("no + button")
 	}
-	tt.ClickAt(set.X+2*(set.W+2)+set.W/2, set.Y+set.H/2)
+	tt.ClickAt(plus.Bounds.X+plus.Bounds.W/2, plus.Bounds.Y+plus.Bounds.H/2)
 	if len(a.sessions) != 3 || !a.sessions[2].isNewTab() || a.active != 2 {
 		t.Fatalf("+ made %d rows, active %d", len(a.sessions), a.active)
 	}
 	tt.Frame()
-	if !tt.HasText(locales.SessionsTitle(1)) {
-		t.Errorf("new tabs counted as sessions; texts %q", tt.Texts())
+	if tt.HasText(locales.SessionsTitle(1)) {
+		t.Errorf("sessions page still shown; texts %q", tt.Texts())
 	}
 
 	// The next-tab shortcut goes through the new tabs and the session; the side panel
@@ -448,7 +463,7 @@ func TestNewTabRows(t *testing.T) {
 	}
 
 	// A new tab's menu has Close alone.
-	tt.RightClickAt(rowCenter(t, tt, locales.NotConnected())) // the + button is "New tab" too
+	tt.RightClickAt(rowCenter(t, tt, locales.NewTab())) // the new tab's tab
 	if items := tt.Menu(); len(items) != 1 {
 		t.Errorf("menu %q", items)
 	}
@@ -474,8 +489,8 @@ func TestNewTabRows(t *testing.T) {
 	if len(a.sessions) != 0 {
 		t.Fatalf("%d rows left", len(a.sessions))
 	}
-	if !tt.HasText(locales.QuickConnect()) || !tt.HasText(locales.NoSessions()) || !tt.HasText("IP -") {
-		t.Errorf("no start page with the list empty; texts %q", tt.Texts())
+	if !tt.HasText(locales.QuickConnect()) || !tt.HasText("IP -") {
+		t.Errorf("no start page with no sessions; texts %q", tt.Texts())
 	}
 	tt.ClickAt(rowCenter(t, tt, "db-1"))
 	if len(a.sessions) != 1 || a.sessions[0].Host.Name != "db-1" || a.active != 0 {

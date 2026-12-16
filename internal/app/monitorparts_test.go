@@ -123,8 +123,11 @@ func TestMonitorPartsMenu(t *testing.T) {
 			t.Errorf("hint with %q hidden", hidden)
 		}
 	}
-	if !tt.HasText(locales.MonitorPartsHint()) || !tt.HasText("IP "+s.ip) || !tt.HasText(locales.SystemInfo()) {
+	if !tt.HasText(locales.MonitorPartsHint()) || !tt.HasText("IP "+s.ip) {
 		t.Errorf("all hidden: texts %q", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.SystemInfo()); ok {
+		t.Errorf("System info button still shown with every part hidden")
 	}
 	// The empty room under the hint has the menu too.
 	tt.RightClickAt(120, 300)
@@ -180,8 +183,11 @@ func TestMonitorPartsSkeleton(t *testing.T) {
 			tt.Frame()
 			checkParts(t, tt, skeleton, base, hidden...)
 		}
-		if !tt.HasText(locales.MonitorPartsHint()) || !tt.HasText(locales.SystemInfo()) {
+		if !tt.HasText(locales.MonitorPartsHint()) {
 			t.Errorf("new tab %v, all hidden: texts %q", newTab, tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, locales.SystemInfo()); ok {
+			t.Errorf("new tab %v: System info button still shown with every part hidden", newTab)
 		}
 	}
 }

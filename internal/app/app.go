@@ -162,7 +162,8 @@ type mainWin struct {
 	listDrop listDrop   // a session row dragged over the list (sessiondrag.go)
 	start    startState // the start page shown while no row is selected
 
-	rename renameState // the session row being renamed (rename.go)
+	rename      renameState // the session row being renamed (rename.go)
+	renameFocus bool        // give the renamed tab the keyboard on the next frame
 	// notices are toasts asked for between frames, as by a goroutine,
 	// which the next frame shows (paneview.go).
 	notices []string
@@ -203,7 +204,7 @@ type mainWin struct {
 	// Asking whether to close a session (closing.go).
 	askingCloseSession bool
 	// The System info popover.
-	sysInfo sysInfoPopover
+	sysInfo sysInfoState
 	// Full screen, which shows the terminal alone (fullscreen.go).
 	fullScreen fullScreenState
 	// Where the command bar and the Commands tab send (sendtarget.go):
@@ -301,7 +302,7 @@ type App struct {
 	// What a move by dragging in the file panel could not move.
 	moveReport *fileMoveReport
 
-	// What reads the System info popover (readSysInfo when nil).
+	// What reads the System info page (readSysInfo when nil).
 	readSysInfo sysInfoReader
 
 	// keepAliveUnit is how long a second of the keepalive setting is: a
@@ -429,6 +430,7 @@ const (
 	tabTransfers
 	tabTunnels
 	tabProcesses
+	tabSysInfo
 	tabNetwork
 	tabCommands
 )
@@ -454,6 +456,7 @@ func (a *App) bottomTabs() []bottomTab {
 		tabTransfers: {transfersLabel, a.transferPanel},
 		tabTunnels:   {tunnelsLabel, a.tunnelPanel},
 		tabProcesses: {locales.TabProcesses(), a.processPanel},
+		tabSysInfo:   {locales.SystemInfo(), a.sysInfoPage},
 		tabNetwork:   {locales.TabNetwork(), a.networkPanel},
 		tabCommands:  {locales.TabCommands(), a.quickPanel},
 	}
@@ -491,12 +494,16 @@ func (a *App) openSession(h *config.Host) { a.openSessionIn(a.selectedNewTab(), 
 // asks for those the store does not have either: h's own, then its
 // proxy's and jump hosts', one at a time.
 func (a *App) openSessionIn(tab *Session, h *config.Host) {
-	if a.readChainSecrets(h, func() { a.openSessionIn(tab, h) }) {
-		return
-	}
-	if need := a.missingSecret(h); need != nil {
-		a.askSecret(need, func() { a.openSessionIn(tab, h) })
-		return
+	// A Telnet host and a serial port have no secret to read: they dial,
+	// and what they ask for is typed in the terminal.
+	if h.IsSSH() {
+		if a.readChainSecrets(h, func() { a.openSessionIn(tab, h) }) {
+			return
+		}
+		if need := a.missingSecret(h); need != nil {
+			a.askSecret(need, func() { a.openSessionIn(tab, h) })
+			return
+		}
 	}
 	pw := a.passwords[h.ID]
 	if tab != nil && tab.isNewTab() && !tab.isPanelTab() && a.isOpen(tab) {
@@ -517,6 +524,10 @@ func (a *App) reconnect(s *Session) {
 	}
 	if s.isLocal() { // its program again, in the same tab
 		a.connectLocal(s)
+		return
+	}
+	if s.isNetworked() { // a Telnet or serial host, dialed again
+		a.connectPlain(s)
 		return
 	}
 	// A jump host or a proxy with a password not known yet, as the host

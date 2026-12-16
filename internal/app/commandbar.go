@@ -10,6 +10,7 @@ import (
 	"finallyshell/internal/icons"
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -43,6 +44,7 @@ const (
 	popupNone barPopup = iota
 	popupPaths
 	popupCommands
+	popupComplete // subcommands or options of the command before the word
 	popupHistory
 )
 
@@ -65,6 +67,13 @@ type cmdBar struct {
 	sel    int  // the item highlighted
 	field  int  // the history picker's field highlighted, -1 for none
 	reveal bool // scroll the item highlighted into view
+	// auto is the popup opened by typing rather than Tab or the history
+	// keys: Enter sends the line, Tab takes the item highlighted.
+	auto bool
+	// autoText and autoCaret are the bar's text and caret as auto
+	// completion last looked at them: only a change opens a popup.
+	autoText  string
+	autoCaret int
 	// start is where the word the path picker or command completion
 	// completes starts: a caret in another word closes it.
 	start int
@@ -90,6 +99,8 @@ func (a *App) popupOn(p barPopup) bool {
 	case popupPaths:
 		return a.pathsOn()
 	case popupCommands:
+		return a.commandsOn()
+	case popupComplete:
 		return a.commandsOn()
 	case popupHistory:
 		return a.historyOn()
@@ -129,7 +140,9 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 	row := ui.Row(c.Key("command-bar")).Padding(4, 8).Gap(6).AlignItems(ui.Center).
 		Background(theme.Background).BorderWidth(1, 0, 0, 0).BorderColor(colors.line)
 	var input ui.Element
-	var button bool // History clicked
+	var button bool    // History clicked
+	var sent bool      // Send clicked
+	var pasteSent bool // Paste and send clicked
 	row.Children(func() {
 		// The icon says what the bar is for: it has no placeholder, but
 		// for which pane it sends to while the session has several.
@@ -140,9 +153,17 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 			placeholder = locales.CmdBarFocusedPane()
 		}
 		input.Placeholder(placeholder)
+		// The Send button, at the input's right, runs what it holds as
+		// Enter does: the mouse's way to send without the keyboard. Its
+		// name for assistive technology says what it sends, as the command
+		// editor has a Send of its own.
+		sent = barIconButton(c, "send", locales.CmdBarSendLine(), locales.CmdBarSend(), !live).Clicked()
+		// Paste and send, right of Send: sends what the clipboard holds as
+		// the bar's line, replacing what was typed.
+		pasteSent = barIconButton(c, "clipboard-send", locales.CmdBarPasteSend(), locales.CmdBarPasteSend(), !live).Clicked()
 		if a.historyOn() {
 			// FinalShell's History button, at the bar's end.
-			button = ui.Button(c, locales.CmdBarHistory()).Shrink(0).Disabled(!live).Clicked()
+			button = barIconButton(c, "history", locales.CmdBarHistory(), locales.CmdBarHistory(), !live).Clicked()
 		}
 		a.splitButton(c, s) // the panes' menu (paneview.go)
 	})
@@ -151,6 +172,7 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 		return
 	}
 	input.OnTextKey(func(k ui.TextKey) bool { return a.barKey(s, k) })
+	barSet := b.caretSet // the bar set the text itself, not a key
 	if b.caretSet {
 		input.SetTextSelection(b.newCaret, b.newCaret)
 		b.caret, b.caretSet = b.newCaret, false
@@ -163,6 +185,23 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 		b.focus = false
 	}
 	b.focused = input.Focused()
+	if barSet {
+		b.autoText, b.autoCaret = b.text, b.caret
+	} else {
+		a.autoComplete(s)
+	}
+	if sent {
+		// What the button sends is the text the bar holds when it is
+		// clicked, which the frame was built with: b.text.
+		a.sendBar(s, barEdit{text: b.text, set: func(string) {}})
+		input.Focus() // the keys stay the bar's, to type the next line
+	}
+	if pasteSent {
+		if text := barClipboardText(c); text != "" {
+			a.sendBar(s, barEdit{text: text, set: func(string) {}})
+			input.Focus()
+		}
+	}
 	history := historyKey(runtime.GOOS)
 	if a.historyOn() && (button || row.Shortcut(history.Mods, history.Key)) {
 		if b.popup == popupHistory {
@@ -175,6 +214,25 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 		}
 	}
 	a.barPopover(c, s, row)
+}
+
+// barIconButton is an icon-only button of the command bar, named by label
+// and with tip as its tooltip.
+func barIconButton(c *ui.Context, icon, label, tip string, disabled bool) ui.Element {
+	b := ui.Button(c, "").Label(label).Tooltip(tip).Shrink(0).Disabled(disabled)
+	b.Children(func() { ui.Icon(c, icons.Get(icon)).FontSize(13) })
+	return b
+}
+
+// barClipboardText is the clipboard's text, without the line breaks at
+// its end, for Paste and send; "" when there is none.
+func barClipboardText(c *ui.Context) string {
+	data := c.Services().ReadClipboardData(transfer.Text)
+	text, err := data.Read(transfer.Text)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(string(text), "\r\n")
 }
 
 // barCaret is where the caret is in text as a key comes: where the last
@@ -244,7 +302,7 @@ func (a *App) sendBar(s *Session, e barEdit) {
 	if !barLive(s) {
 		return
 	}
-	s.bar.popup = popupNone
+	s.bar.popup, s.bar.auto = popupNone, false
 	a.sendLine(s, e.text, true)
 	s.bar.setBar(e, "", 0)
 }
@@ -293,6 +351,7 @@ func (a *App) complete(s *Session, e barEdit, caret int) {
 		a.openPopup(s, popupPaths, start)
 	case a.commandsOn() && first:
 		a.openPopup(s, popupCommands, start)
+	case a.commandsOn() && a.openSpecPopup(s, r, caret):
 	case a.pathsOn():
 		a.openPopup(s, popupPaths, start)
 	}
@@ -302,6 +361,7 @@ func (a *App) complete(s *Session, e barEdit, caret int) {
 func (a *App) openPopup(s *Session, p barPopup, start int) {
 	b := &s.bar
 	b.popup, b.start, b.sel, b.field, b.reveal, b.shown = p, start, 0, -1, true, ""
+	b.auto = false
 	b.list = ui.ListState{}
 	if p == popupPaths {
 		b.data.dirs = nil // listed again as the picker opens
@@ -323,11 +383,17 @@ func (a *App) popupKey(s *Session, k ui.TextKey, e barEdit, caret int) bool {
 	}
 	switch k.Key {
 	case ui.KeyEscape:
-		b.popup = popupNone
+		b.popup, b.auto = popupNone, false
 		return true
 	case ui.KeyEnter, ui.KeyTab:
+		if k.Key == ui.KeyEnter && b.auto {
+			// The popup opened by typing: Enter sends the line as typed.
+			b.popup, b.auto = popupNone, false
+			a.sendBar(s, e)
+			return true
+		}
 		if n == 0 {
-			b.popup = popupNone
+			b.popup, b.auto = popupNone, false
 			if k.Key == ui.KeyEnter {
 				a.sendBar(s, e)
 			}
@@ -435,7 +501,7 @@ func (a *App) choose(s *Session, e barEdit, caret int, view popupContent, i int)
 		} else {
 			b.popup = popupNone
 		}
-	case popupCommands:
+	case popupCommands, popupComplete:
 		_, end := wordBounds(r, caret)
 		ins := it.name
 		if end == len(r) || !isBlank(r[end]) {
@@ -443,7 +509,7 @@ func (a *App) choose(s *Session, e barEdit, caret int, view popupContent, i int)
 		}
 		head := string(r[:b.start]) + ins
 		b.setBar(e, head+string(r[end:]), utf8.RuneCountInString(head))
-		b.popup = popupNone
+		b.popup, b.auto = popupNone, false
 	case popupHistory:
 		fields := commandFields(it.name)
 		if b.field < 0 || b.field >= len(fields) {
@@ -464,6 +530,7 @@ func (a *App) choose(s *Session, e barEdit, caret int, view popupContent, i int)
 // command of the history.
 type barItem struct {
 	name   string
+	desc   string // what it does: shown next to the name
 	dir    bool
 	hidden bool
 	// bad is a name with a control character (config.HasControl): shown,
@@ -524,11 +591,26 @@ func (a *App) popupView(s *Session, text string, caret int) popupContent {
 		v.title = locales.CmdBarCommands()
 		l := a.commandNames(s)
 		v.loading, v.err = l.loading, l.err
+		seen := map[string]bool{}
 		for _, name := range l.names {
 			if strings.HasPrefix(name, prefix) {
-				v.items = append(v.items, barItem{name: name})
+				v.items = append(v.items, commandItem(name))
+				seen[name] = true
 			}
 		}
+		if a.historyOn() {
+			cmds, loading := a.historyFor(s)
+			v.loading = v.loading || loading
+			for _, c := range cmds {
+				if !seen[c] && strings.HasPrefix(c, prefix) {
+					seen[c] = true
+					v.items = append(v.items, barItem{name: c, desc: locales.CmdBarHistory()})
+				}
+			}
+		}
+	case popupComplete:
+		ctx := completionAt([]rune(text), caret)
+		v.title, v.items = specItems(ctx)
 	case popupHistory:
 		v.title = locales.CmdBarHistory()
 		var cmds []string
@@ -558,6 +640,8 @@ func (b *cmdBar) stillOpen(text string, caret int) bool {
 		return start == b.start
 	case popupCommands:
 		return start == b.start && strings.TrimSpace(string(r[:start])) == ""
+	case popupComplete:
+		return start == b.start
 	}
 	return b.popup != popupNone
 }
@@ -573,16 +657,25 @@ const (
 // barPopover shows the open popup above the bar, row.
 func (a *App) barPopover(c *ui.Context, s *Session, row ui.Element) {
 	b := &s.bar
-	if b.popup != popupNone && (!a.popupOn(b.popup) || !b.stillOpen(b.text, b.caret)) {
-		b.popup = popupNone
+	if b.popup != popupNone && (!a.popupOn(b.popup) || (b.auto && !a.autoCompleteOn()) || !b.stillOpen(b.text, b.caret)) {
+		b.popup, b.auto = popupNone, false
 	}
 	if b.popup == popupNone {
 		return
 	}
 	view := a.popupView(s, b.text, b.caret)
+	if b.auto && len(view.items) == 0 && !view.loading {
+		b.popup, b.auto = popupNone, false
+		return
+	}
 	shown := view.title + "\x00" + view.path.filter
-	if b.popup == popupHistory {
+	switch b.popup {
+	case popupHistory:
 		shown = b.text
+	case popupCommands, popupComplete:
+		r := []rune(b.text)
+		start, _ := wordBounds(r, b.caret)
+		shown = view.title + "\x00" + string(r[start:min(b.caret, len(r))])
 	}
 	if shown != b.shown {
 		if b.shown != "" {
@@ -601,8 +694,9 @@ func (a *App) barPopover(c *ui.Context, s *Session, row ui.Element) {
 	if b.popup == popupHistory {
 		panelW = min(width, historyMaxWidth)
 	}
+	list := b.popup == popupHistory || b.popup == popupCommands || b.popup == popupComplete
 	b.cols = max(int((panelW-10)/popupCellWidth), 1)
-	if b.popup == popupHistory {
+	if list {
 		b.cols = 1
 	}
 	open := true
@@ -619,12 +713,14 @@ func (a *App) barPopover(c *ui.Context, s *Session, row ui.Element) {
 			ui.Text(c, locales.CmdBarNoMatches()).TextColor(theme.TextMuted).Padding(6, 8)
 		case b.popup == popupHistory:
 			a.historyRows(c, s, view)
+		case b.popup == popupCommands || b.popup == popupComplete:
+			a.completeRows(c, s, view)
 		case len(view.items) > 0:
 			a.gridRows(c, s, view)
 		}
 	})
 	if !open {
-		b.popup = popupNone
+		b.popup, b.auto = popupNone, false
 	}
 	b.reveal = false
 }
@@ -639,6 +735,9 @@ func (a *App) popupHeader(c *ui.Context, s *Session, view popupContent) {
 		}
 		ui.Box(c).Grow(1)
 		hint := locales.CmdBarPickHint()
+		if s.bar.auto {
+			hint = locales.CmdBarAutoHint()
+		}
 		if s.bar.popup == popupHistory {
 			hint = locales.CmdBarHistoryHint()
 		}
@@ -650,6 +749,49 @@ func (a *App) popupHeader(c *ui.Context, s *Session, view popupContent) {
 			}
 		}
 	})
+}
+
+// completeRows lists command names, subcommands or options, a row each:
+// the name and what it does.
+func (a *App) completeRows(c *ui.Context, s *Session, view popupContent) {
+	b := &s.bar
+	n := len(view.items)
+	rows := n
+	if view.more > 0 {
+		rows++
+	}
+	if b.reveal {
+		b.list.ScrollIntoView(b.sel)
+	}
+	ui.List(c, &b.list, rows, func(r int) {
+		if r == n {
+			ui.Text(c, locales.CmdBarMore(view.more)).FontSize(12).TextColor(theme.TextMuted).Padding(4, 8)
+			return
+		}
+		it := view.items[r]
+		on := r == b.sel
+		row := ui.Row(c).Padding(3, 8).Radius(4).AlignItems(ui.Center).Gap(10)
+		text, descColor := theme.Text, theme.TextMuted
+		if it.bad {
+			row.Opacity(0.5).Tooltip(locales.CmdBarControlName())
+		} else {
+			row.Cursor(ui.CursorPointer)
+		}
+		if on {
+			row.Background(theme.Accent)
+			text, descColor = theme.AccentText, theme.AccentText
+		}
+		row.Children(func() {
+			ui.Text(c, it.shownName()).TextColor(text).SingleLine().Shrink(0)
+			if it.desc != "" {
+				ui.Text(c, it.desc).FontSize(11).TextColor(descColor).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
+			}
+		})
+		if row.Clicked() && !it.bad {
+			b.sel = r
+			a.chooseInView(s, view, r)
+		}
+	}).MaxHeight(popupMaxHeight)
 }
 
 // gridRows lists the path picker's entries, or command names, in rows of

@@ -43,6 +43,10 @@ type quickState struct {
 	noSave  bool
 	saveErr error // why the last save failed, nil once one works
 
+	// notesFilled is set once the notes of the preset commands the file
+	// had were filled in (fillQuickPresetNotes).
+	notesFilled bool
+
 	group  string // the group shown, "" for All
 	query  string // the search
 	naming *groupNaming
@@ -84,6 +88,14 @@ func (a *App) quick() *config.QuickCommands {
 		if err != nil {
 			var broken *config.BrokenFileError
 			q.loadErr, q.noSave = err, !errors.As(err, &broken)
+		} else if !q.notesFilled {
+			// The preset commands added before the presets had notes get
+			// them now, once, so their tooltips say what they do.
+			q.notesFilled = true
+			migrated := migrateQuickPackagePresets(q.store)
+			if n := fillQuickPresetNotes(q.store); migrated || n > 0 {
+				q.saveErr = config.SaveQuickCommands(q.store)
+			}
 		}
 	}
 	return q.store
@@ -172,8 +184,8 @@ func (a *App) putInBar(c *ui.Context, s *Session, line string) {
 func (a *App) quickPanel(c *ui.Context) {
 	q := &a.quickUI
 	store := a.quick()
-	if store.Group(q.group) == nil {
-		q.group = ""
+	if g := store.Group(q.group); g == nil || g.Hidden {
+		q.group = "" // gone, or hidden by unchecking its preset
 	}
 	s, live := a.quickSession()
 	tab := ui.Column(c.Key("quick-commands")).Grow(1).MinHeight(0)
@@ -181,7 +193,7 @@ func (a *App) quickPanel(c *ui.Context) {
 		a.quickBanner(c)
 		buttons := func() {
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				a.quickToolbar(c, s, live)
+				a.quickToolbar(c, store, s, live)
 				a.quickButtons(c, store, s, live)
 			})
 		}
@@ -227,14 +239,15 @@ func (a *App) quickBanner(c *ui.Context) {
 // quickGroupsWidth is the width of the list of groups, in DIPs.
 const quickGroupsWidth = 170
 
-// quickGroups is the list of groups at the tab's left: All, the user's
-// groups, and New group.
+// quickGroups is the list of groups at the tab's left: All, the groups
+// shown, and New group. A group hidden, a preset unchecked in the Presets
+// menu (quickpresets.go), is not here, nor are its commands under All.
 func (a *App) quickGroups(c *ui.Context, store *config.QuickCommands) {
 	q := &a.quickUI
 	ui.Column(c).Width(quickGroupsWidth).Shrink(0).BorderWidth(0, 1, 0, 0).BorderColor(colors.line).Children(func() {
 		ui.Scroll(c).Grow(1).MinHeight(0).Padding(6).Gap(2).Children(func() {
 			a.quickGroupRow(c, store, nil)
-			for _, g := range store.Groups {
+			for _, g := range store.VisibleGroups() {
 				a.quickGroupRow(c, store, g)
 			}
 			if q.naming != nil && q.naming.id == "" {
@@ -258,7 +271,7 @@ func (a *App) quickGroups(c *ui.Context, store *config.QuickCommands) {
 // context menu renames or deletes it.
 func (a *App) quickGroupRow(c *ui.Context, store *config.QuickCommands, g *config.QuickGroup) {
 	q := &a.quickUI
-	id, name, count := "", locales.QuickAll(), len(store.Commands)
+	id, name, count := "", locales.QuickAll(), len(store.VisibleCommands())
 	if g != nil {
 		id, name, count = g.ID, g.Name, len(store.InGroup(g.ID))
 		if q.naming != nil && q.naming.id == id {
@@ -402,9 +415,10 @@ func (a *App) askDeleteQuick(cmd *config.QuickCommand) {
 	}()
 }
 
-// quickToolbar is the row above the buttons: New command, the command
-// editor's toggle, why the buttons are disabled, Send to and the search.
-func (a *App) quickToolbar(c *ui.Context, s *Session, live bool) {
+// quickToolbar is the row above the buttons: New command, Presets, the
+// command editor's toggle, why the buttons are disabled, Send to and the
+// search.
+func (a *App) quickToolbar(c *ui.Context, store *config.QuickCommands, s *Session, live bool) {
 	// Narrow, as in the right column or beside the command editor, it
 	// wraps: Send to and the search go to a row of their own, at its end.
 	// While the command editor shows, Send to is the one by its Send.
@@ -416,6 +430,13 @@ func (a *App) quickToolbar(c *ui.Context, s *Session, live bool) {
 		if add.Clicked() {
 			a.newQuickCommand()
 		}
+		// The built-in groups of the Commands tab (quickpresets.go): a
+		// router's shell and the commands around it, from the OpenWrt and
+		// BusyBox documentation.
+		ui.MenuButton(c, locales.QuickPresets(), func(m *ui.Menu) {
+			m.MaxWidth(360)
+			a.quickPresetMenu(m, store)
+		}).Shrink(0)
 		a.cmdEditorToggle(c)
 		if !live && s != nil {
 			widgets.Muted(c, locales.QuickOffline()).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
@@ -438,10 +459,15 @@ func (a *App) quickToolbar(c *ui.Context, s *Session, live bool) {
 const searchMinWidth = 100
 
 // shownQuick are the commands the buttons show: the group's, or every
-// one under All, that the search finds in their names or their text,
-// ignoring case.
+// one the tab shows under All, which leaves out the groups hidden, that
+// the search finds in their names or their text, ignoring case.
 func (a *App) shownQuick(store *config.QuickCommands) []*config.QuickCommand {
-	cmds := store.InGroup(a.quickUI.group)
+	var cmds []*config.QuickCommand
+	if a.quickUI.group == "" {
+		cmds = store.VisibleCommands()
+	} else {
+		cmds = store.InGroup(a.quickUI.group)
+	}
 	query := strings.ToLower(strings.TrimSpace(a.quickUI.query))
 	if query == "" {
 		return cmds
@@ -478,6 +504,8 @@ func (a *App) quickButtons(c *ui.Context, store *config.QuickCommands, s *Sessio
 				msg = locales.QuickNone()
 			case strings.TrimSpace(a.quickUI.query) != "":
 				msg = locales.QuickNoMatches()
+			case len(store.VisibleCommands()) == 0:
+				msg = locales.QuickAllHidden()
 			}
 			widgets.Muted(c, msg).Padding(4, 10)
 		}
@@ -554,10 +582,7 @@ func (a *App) quickButton(c *ui.Context, store *config.QuickCommands, s *Session
 	lines := config.QuickCommandLines(cmd.Text)
 	title := cmd.Title()
 	named := strings.TrimSpace(cmd.Name) != ""
-	tip := cmd.Text
-	if named {
-		tip = title + "\n" + tip
-	}
+	tip := quickCommandTip(cmd)
 	// The padding, gap and border are the theme's for a button, set here
 	// so that the room counted below is the room the button has.
 	t := c.Theme()
@@ -677,6 +702,20 @@ func (a *App) quickButton(c *ui.Context, store *config.QuickCommands, s *Session
 	if btn.Clicked() && live {
 		*act = func() { a.sendQuick(c, s, cmd) }
 	}
+}
+
+// quickCommandTip is what hovering cmd's button shows: its name, what it
+// does (its note), and the command itself, the parts it has.
+func quickCommandTip(cmd *config.QuickCommand) string {
+	var parts []string
+	if name := strings.TrimSpace(cmd.Name); name != "" {
+		parts = append(parts, name)
+	}
+	if note := strings.TrimSpace(cmd.Note); note != "" {
+		parts = append(parts, note)
+	}
+	parts = append(parts, cmd.Text)
+	return strings.Join(parts, "\n")
 }
 
 // quickCommandTooltip shows text, a command under its name, by its

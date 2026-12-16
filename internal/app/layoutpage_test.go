@@ -107,7 +107,7 @@ func mainSide(t *testing.T, a *App, tt *ui.Tester, anchor string) (side int, y f
 func blockAnchors(a *App) [blockCount]string {
 	return [blockCount]string{
 		blockMonitor:  "IP 45.56.78.90",
-		blockSessions: locales.SessionsTitle(a.sessionCount()),
+		blockSessions: locales.ConnectionsPage(),
 		blockPanel:    locales.TabTransfers(),
 	}
 }

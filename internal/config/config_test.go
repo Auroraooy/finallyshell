@@ -178,7 +178,9 @@ func TestLoadMigratesV1(t *testing.T) {
 func fullHost() *Host {
 	return &Host{
 		ID: "h1", Name: "web", Addr: "203.0.113.10", Port: 2222, User: "deploy",
-		Auth: AuthKey, KeyPath: "~/.ssh/id_ed25519",
+		Protocol: ProtocolSSH,
+		Serial:   &SerialConfig{Baud: 115200, DataBits: 8, Parity: "none", StopBits: 1},
+		Auth:     AuthKey, KeyPath: "~/.ssh/id_ed25519",
 		Folder: "f2", Notes: "主库\nsecond line",
 		NoMonitor:       true,
 		LastConnectedAt: time.Date(2026, 11, 7, 9, 30, 15, 123456789, time.UTC),

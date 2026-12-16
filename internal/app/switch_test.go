@@ -48,30 +48,24 @@ func switchApp(t *testing.T, steps []string) (*App, *ui.Tester, map[*Session]col
 // "New tab", and every row is as tall.
 func rowCenters(t *testing.T, a *App, tt *ui.Tester) [][2]float32 {
 	t.Helper()
-	var named []int
-	for i, s := range a.sessions {
-		if !s.isNewTab() {
-			named = append(named, i)
-		}
-	}
-	if len(named) < 2 {
-		t.Fatal("rowCenters needs two named rows")
-	}
-	first, last := named[0], named[len(named)-1]
-	x, y0 := rowCenter(t, tt, a.sessions[first].label())
-	_, y1 := rowCenter(t, tt, a.sessions[last].label())
-	pitch := (y1 - y0) / float32(last-first)
-	if pitch < 20 {
-		t.Fatalf("rows %.1f apart", pitch)
-	}
+	tt.Frame()
 	var centers [][2]float32
-	for i := range a.sessions {
-		centers = append(centers, [2]float32{x, y0 + float32(i-first)*pitch})
-	}
-	for _, i := range named {
-		if _, y := rowCenter(t, tt, a.sessions[i].label()); !near(y, centers[i][1]) {
-			t.Fatalf("row %d (%s) at %.1f, not %.1f", i, a.sessions[i].label(), y, centers[i][1])
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleListItem && n.Bounds.Y < sessionTabStripHeight && n.Bounds.W > 0 {
+			centers = append(centers, [2]float32{n.Bounds.X + n.Bounds.W/2, n.Bounds.Y + n.Bounds.H/2})
 		}
+	}
+	slices.SortFunc(centers, func(p, q [2]float32) int {
+		switch {
+		case p[0] < q[0]:
+			return -1
+		case p[0] > q[0]:
+			return 1
+		}
+		return 0
+	})
+	if len(centers) != len(a.sessions) {
+		t.Fatalf("found %d tabs for %d sessions: %v", len(centers), len(a.sessions), centers)
 	}
 	return centers
 }

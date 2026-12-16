@@ -35,6 +35,9 @@ type QuickCommands struct {
 type QuickGroup struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Hidden is set for a group the tab does not show, a preset's whose
+	// check is off: its commands stay in the file, and leave All with it.
+	Hidden bool `json:"hidden,omitempty"`
 
 	extra extras
 }
@@ -47,6 +50,9 @@ type QuickCommand struct {
 	Group string `json:"group,omitempty"`
 	// Name is what its button says; "" for the first line of Text.
 	Name string `json:"name"`
+	// Note is what the command does, shown on hovering its button, above
+	// the command; "" for none.
+	Note string `json:"note,omitempty"`
 	// Text is the command, one or more lines, sent line by line.
 	Text string `json:"text"`
 	// Enter sends a carriage return after each line, so that every line
@@ -268,6 +274,47 @@ func (q *QuickCommands) RemoveGroup(id string) bool {
 		}
 	}
 	return true
+}
+
+// SetGroupHidden hides the group with the ID from the tab, or shows it
+// again. It reports whether there was such a group.
+func (q *QuickCommands) SetGroupHidden(id string, hidden bool) bool {
+	for _, g := range q.Groups {
+		if g.ID == id {
+			g.Hidden = hidden
+			return true
+		}
+	}
+	return false
+}
+
+// VisibleGroups are the groups the tab lists: the hidden ones are not.
+func (q *QuickCommands) VisibleGroups() []*QuickGroup {
+	var out []*QuickGroup
+	for _, g := range q.Groups {
+		if !g.Hidden {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// VisibleCommands are the commands the tab shows under All: those in no
+// group, and those in a group that is not hidden.
+func (q *QuickCommands) VisibleCommands() []*QuickCommand {
+	hidden := map[string]bool{}
+	for _, g := range q.Groups {
+		if g.Hidden {
+			hidden[g.ID] = true
+		}
+	}
+	var out []*QuickCommand
+	for _, c := range q.Commands {
+		if c.Group == "" || !hidden[c.Group] {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // InGroup are the commands of the group with the ID, in their order:

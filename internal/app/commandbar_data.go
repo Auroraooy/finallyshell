@@ -202,7 +202,7 @@ func (a *App) historyFor(s *Session) (cmds []string, loading bool) {
 		}
 	}
 	loading = h.loading
-	if a.settings.NoServerHistory || s.isLocal() { // a local terminal has no server
+	if a.settings.NoServerHistory || !s.hasServer() { // no server, no server's history
 		return cmds, loading
 	}
 	sh := a.serverHistory(s)

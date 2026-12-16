@@ -25,6 +25,7 @@ require (
 	github.com/kr/fs v0.1.0 // indirect
 	github.com/tdewolff/parse/v2 v2.8.16 // indirect
 	github.com/ulikunitz/xz v0.5.15 // indirect
+	go.bug.st/serial v1.8.0 // indirect
 	go.digitalxero.dev/rpm v0.3.4 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 )

@@ -95,11 +95,12 @@ func TestReadmeScreenshots(t *testing.T) {
 			})
 
 			t.Run("sysinfo", func(t *testing.T) {
-				a, p, tt, _ := readmeApp(t, lang)
+				a, p, tt, s := readmeApp(t, lang)
 				f := newFakeSysInfo(a)
-				clickButton(t, tt, locales.SystemInfo())
+				a.openSysInfo(s)
 				f.next(t).reply <- sysInfoReply{info: debianSample(t)}
 				p.until(t, "the system info", func() bool { return !a.sysInfo.loading })
+				tt.Frame()
 				if !tt.HasText("Debian GNU/Linux 12 (bookworm)") {
 					t.Errorf("no system info; texts %q", tt.Texts())
 				}

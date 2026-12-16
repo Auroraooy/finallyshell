@@ -130,10 +130,10 @@ func (a *App) renameField(c *ui.Context, active bool) {
 		in.Focus().SetTextSelection(0, len([]rune(r.text)))
 	case in.Submitted():
 		a.endRename(true)
-		a.sessList.Focus(c) // the keys go to the list again, as in Finder
+		a.renameFocus = true // the keys go to the tab again, as in Finder
 	case in.Shortcut(0, ui.KeyEscape):
 		a.endRename(false)
-		a.sessList.Focus(c)
+		a.renameFocus = true
 	case in.PressedOutside():
 		a.endRename(false)
 	case in.FocusLeft() && !in.FocusWithin():

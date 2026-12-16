@@ -40,7 +40,10 @@ const procMark = "---FINALLYSHELL:"
 
 // procsScript lists the processes in one round trip. It is POSIX sh and
 // runs with BusyBox's tools: BusyBox's ps has no -e, pcpu or widths, so
-// the second ps is the one it runs. The kernel's name and the CPU time
+// the second ps is the one it runs. Some BusyBox builds, as on OpenWrt,
+// have no -o either: then the procs section is read from /proc itself,
+// the pid, the ppid and the resident pages of each, and ps w gives the
+// user and the command line. The kernel's name and the CPU time
 // come from /proc/<pid>/stat, which every process may read, and the
 // executables from one ls of the /proc/<pid>/exe links rather than a
 // readlink for each: those of other users' processes fail without root,
@@ -51,7 +54,36 @@ m() { echo "` + procMark + `$1---"; }
 m self; echo $$
 m uname; uname -s
 m cpu; grep '^cpu' /proc/stat 2>/dev/null
-m ps; ps -eo pid=,ppid=,user:32=,rss=,pcpu=,args= 2>/dev/null || ps -o pid=,ppid=,user=,rss=,args= 2>/dev/null
+p=$(ps -eo pid=,ppid=,user:32=,rss=,pcpu=,args= 2>/dev/null || ps -o pid=,ppid=,user=,rss=,args= 2>/dev/null)
+m ps; [ -z "$p" ] || printf '%s\n' "$p"
+m procs
+if [ -z "$p" ]; then
+	pg=4
+	if [ -r /proc/self/statm ] && [ -r /proc/self/status ]; then
+		read -r _ res _ < /proc/self/statm
+		while read -r k v u; do [ "$k" = "VmRSS:" ] && kb=$v; done < /proc/self/status
+		if [ -n "$res" ] && [ "$res" -gt 0 ] 2>/dev/null && [ -n "$kb" ]; then
+			pg=$(( (kb + res / 2) / res ))
+		fi
+	fi
+	[ "$pg" -gt 0 ] 2>/dev/null || pg=4
+	for d in /proc/[0-9]*; do
+		[ -r "$d/stat" ] || continue
+		read -r s < "$d/stat" || continue
+		rest=${s##*) }
+		set -- $rest
+		rss=0
+		if [ -r "$d/statm" ]; then
+			read -r _ r _ < "$d/statm" || r=0
+			[ -n "$r" ] && rss=$((r * pg))
+		fi
+		echo "${d#/proc/} $2 $rss"
+	done
+fi
+m psw
+if [ -z "$p" ]; then
+	ps w 2>/dev/null
+fi
 m stat; cat /proc/[0-9]*/stat 2>/dev/null
 m exe; ls -l /proc/[0-9]*/exe 2>/dev/null
 m end
@@ -163,6 +195,9 @@ func (l *ProcessLister) parse(out string) ([]Process, error) {
 	}
 	self, _ := strconv.Atoi(strings.TrimSpace(sec["self"]))
 	procs := parsePS(sec["ps"])
+	if len(procs) == 0 {
+		procs = parseProcRows(sec["procs"], sec["psw"])
+	}
 	stats := parseProcStats(sec["stat"])
 	exes := parseExeLinks(sec["exe"])
 	total, ncpu := parseCPUTotal(sec["cpu"])
@@ -249,6 +284,52 @@ func parsePS(s string) []Process {
 			} else {
 				p.Args = strings.TrimSpace(f[4] + " " + rest)
 			}
+		}
+		procs = append(procs, p)
+	}
+	return procs
+}
+
+// parseProcRows reads the rows the script builds from /proc, for a ps
+// that has neither -e nor -o: the pid, the ppid and the rss in KB. ps w
+// gives the user and the command line, and its terminal width cuts the
+// latter short; a process ps w does not name keeps neither.
+func parseProcRows(rows, psw string) []Process {
+	owners := map[int]Process{}
+	sc := bufio.NewScanner(strings.NewReader(psw))
+	sc.Buffer(make([]byte, 64<<10), 4<<20)
+	for sc.Scan() {
+		f, rest := fieldsN(sc.Text(), 5)
+		if len(f) < 5 {
+			continue
+		}
+		pid, err := strconv.Atoi(f[0])
+		if err != nil || pid <= 0 {
+			continue
+		}
+		// ps w's columns: the pid, the user, the vsz, the state and the
+		// command, whose first word f[4] is.
+		owners[pid] = Process{User: f[1], Args: strings.TrimSpace(f[4] + " " + rest)}
+	}
+	var procs []Process
+	sc = bufio.NewScanner(strings.NewReader(rows))
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) < 3 {
+			continue
+		}
+		pid, err1 := strconv.Atoi(f[0])
+		ppid, err2 := strconv.Atoi(f[1])
+		if err1 != nil || err2 != nil || pid <= 0 {
+			continue
+		}
+		rss, err := strconv.ParseUint(f[2], 10, 64)
+		if err != nil {
+			continue
+		}
+		p := Process{PID: pid, PPID: ppid, RSS: rss * 1024}
+		if o, ok := owners[pid]; ok {
+			p.User, p.Args = o.User, o.Args
 		}
 		procs = append(procs, p)
 	}

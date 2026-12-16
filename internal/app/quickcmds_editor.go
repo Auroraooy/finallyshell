@@ -18,7 +18,8 @@ const WindowQuickCommand WindowKind = "quickCommand"
 // quickEditor is what the editor shows, until Save keeps it.
 type quickEditor struct {
 	id                string // the command edited; "" for a new one
-	name, group, text string
+	name, note        string // note is what it does, on hovering its button
+	group, text       string
 	enter             bool
 	checked           bool  // Save was pressed: the error shows
 	saveErr           error // why saving failed
@@ -40,15 +41,15 @@ func (a *App) openQuickEditor(cmd *config.QuickCommand) {
 	ed := &quickEditor{group: a.quickUI.group, enter: true}
 	title := locales.QuickNewCommand
 	if cmd != nil {
-		ed.id, ed.name, ed.group, ed.text, ed.enter = cmd.ID, cmd.Name, cmd.Group, cmd.Text, cmd.Enter
+		ed.id, ed.name, ed.note, ed.group, ed.text, ed.enter = cmd.ID, cmd.Name, cmd.Note, cmd.Group, cmd.Text, cmd.Enter
 		title = locales.QuickEditCommand
 	}
 	a.quickUI.ed = ed
 	a.openWindow(WindowSpec{
 		Kind:  WindowQuickCommand,
 		Title: title,
-		Width: 560, Height: 380,
-		MinWidth: 460, MinHeight: 360,
+		Width: 560, Height: 470,
+		MinWidth: 460, MinHeight: 450,
 		Closed: func() {
 			if a.quickUI.ed == ed {
 				a.quickUI.ed = nil
@@ -82,6 +83,7 @@ func (a *App) saveQuickEditor() {
 		ed.id = cmd.ID
 	}
 	cmd.Name = oneLine(ed.name)
+	cmd.Note = oneLine(ed.note)
 	cmd.Group = ""
 	if store.Group(ed.group) != nil {
 		cmd.Group = ed.group
@@ -142,6 +144,12 @@ func (a *App) quickEditorView(c *ui.Context) {
 						in.AutoFocus()
 					}
 					submit = in.Submitted()
+				})
+				ui.Field(c, locales.QuickFieldNote(), func() {
+					// What the button's tooltip says the command does, above
+					// the command itself; a preset fills it.
+					in := ui.TextInput(c, &ed.note).Placeholder(locales.QuickNotePlaceholder()).FillWidth()
+					submit = in.Submitted() || submit
 				})
 				ui.Field(c, locales.QuickFieldGroup(), func() {
 					ids, labels := quickGroupChoices(store)

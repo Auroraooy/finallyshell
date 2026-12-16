@@ -45,12 +45,64 @@ func barTerm(t *testing.T) (*App, *fakePlatform, *Session, *keyConn, *ui.Tester)
 	return a, p, s, conn, tt
 }
 
+// noAuto turns the popup that typing opens off, for a test of the
+// popups Tab and Up open.
+func noAuto(a *App) {
+	a.changeSettings(func() { a.settings.NoCommandBarAutoComplete = true })
+}
+
 // focusBar clicks into the command bar.
 func focusBar(t *testing.T, tt *ui.Tester) {
 	t.Helper()
 	if err := tt.Click(locales.CmdBarLabel()); err != nil {
 		t.Fatalf("no command bar: %v; texts %q", err, tt.Texts())
 	}
+}
+
+// Paste and send sends what the clipboard holds as the bar's line, with
+// no line break the clipboard may end with, replacing what was typed, and
+// leaves the bar empty.
+func TestCommandBarPasteSend(t *testing.T) {
+	a, _, s, conn, tt := barTerm(t)
+	tt.SetClipboard("uptime\r\n")
+	tt.Frame()
+	if err := tt.Click(locales.CmdBarPasteSend()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := conn.sent(t, s.term()); got != "uptime\r" {
+		t.Errorf("Paste and send sent %q", got)
+	}
+	if s.bar.text != "" {
+		t.Errorf("the bar kept %q", s.bar.text)
+	}
+
+	focusBar(t, tt)
+	tt.Type("echo old")
+	tt.SetClipboard("df -h")
+	if err := tt.Click(locales.CmdBarPasteSend()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := conn.sent(t, s.term()); got != "df -h\r" {
+		t.Errorf("Paste and send over typed text sent %q", got)
+	}
+	if s.bar.text != "" {
+		t.Errorf("the bar kept %q after replacing", s.bar.text)
+	}
+
+	// An empty clipboard sends nothing and keeps what is typed.
+	focusBar(t, tt)
+	tt.Type("ls")
+	tt.SetClipboard("")
+	if err := tt.Click(locales.CmdBarPasteSend()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := conn.sent(t, s.term()); got != "" || s.bar.text != "ls" {
+		t.Errorf("empty clipboard: sent %q, bar %q", got, s.bar.text)
+	}
+	a.history.pending.Wait()
 }
 
 // Enter sends the bar's line to the shell, as typed there, and keeps it
@@ -211,6 +263,7 @@ func itemNames(v popupContent) []string {
 // Backspace in an empty filter goes up, Enter takes the entry.
 func TestCommandBarPaths(t *testing.T) {
 	a, p, s, tt, home := barServer(t)
+	noAuto(a)
 	tt.Type("cat etc/")
 	tt.Key(0, ui.KeyTab)
 	if s.bar.popup != popupPaths {
@@ -302,6 +355,7 @@ func TestCommandBarPaths(t *testing.T) {
 // allows no exec channel, as the in-process server has none.
 func TestCommandBarCommands(t *testing.T) {
 	a, p, s, tt, _ := barServer(t)
+	noAuto(a)
 	tt.Type("l")
 	tt.Key(0, ui.KeyTab)
 	if s.bar.popup != popupCommands {
@@ -341,6 +395,7 @@ func TestCommandBarCommands(t *testing.T) {
 // host's then the server's; Left and Right pick a field.
 func TestCommandBarHistory(t *testing.T) {
 	a, p, s, tt, home := barServer(t)
+	noAuto(a)
 	config.AddHistory(s.Host.ID, "yum update")
 	config.AddHistory(s.Host.ID, "systemctl status nginx")
 	tt.Key(0, ui.KeyUp)
@@ -466,7 +521,7 @@ func TestCommandBarSwitches(t *testing.T) {
 	if s.bar.popup != popupNone || s.bar.text != "cd /" {
 		t.Errorf("Tab with both off: popup %d, %q", s.bar.popup, s.bar.text)
 	}
-	if !tt.HasText(locales.CmdBarHistory()) {
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.CmdBarHistory()); !ok {
 		t.Error("no History button")
 	}
 	a.changeSettings(func() { a.settings.NoCommandBarHistory = true })
@@ -474,7 +529,7 @@ func TestCommandBarSwitches(t *testing.T) {
 	history := historyKey(runtime.GOOS)
 	tt.Key(history.Mods, history.Key)
 	tt.Frame()
-	if tt.HasText(locales.CmdBarHistory()) {
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.CmdBarHistory()); ok {
 		t.Error("the History button shows with the history off")
 	}
 	if s.bar.popup != popupNone {
@@ -543,8 +598,8 @@ func TestCommandBarPage(t *testing.T) {
 	if err := tt.Click(locales.OptionsCommandBar()); err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []string{locales.OptionShowCommandBar(), locales.OptionCmdBarPaths(), locales.OptionCmdBarHistory(),
-		locales.OptionCmdBarCommands(), locales.OptionServerHistory(), locales.ClearAllHistory()} {
+	for _, s := range []string{locales.OptionShowCommandBar(), locales.OptionCmdBarAutoComplete(), locales.OptionCmdBarPaths(),
+		locales.OptionCmdBarHistory(), locales.OptionCmdBarCommands(), locales.OptionServerHistory(), locales.ClearAllHistory()} {
 		if !tt.HasText(s) {
 			t.Errorf("no %q on the page; texts %q", s, tt.Texts())
 		}
@@ -582,6 +637,7 @@ func TestCommandBarPage(t *testing.T) {
 		label string
 		got   func() bool
 	}{
+		{locales.OptionCmdBarAutoComplete(), func() bool { return a.settings.NoCommandBarAutoComplete }},
 		{locales.OptionCmdBarPaths(), func() bool { return a.settings.NoCommandBarPaths }},
 		{locales.OptionCmdBarHistory(), func() bool { return a.settings.NoCommandBarHistory }},
 		{locales.OptionCmdBarCommands(), func() bool { return a.settings.NoCommandBarCommands }},
@@ -594,7 +650,7 @@ func TestCommandBarPage(t *testing.T) {
 			t.Errorf("%q did not turn it off", c.label)
 		}
 	}
-	if saved := config.LoadSettings(); !saved.NoCommandBar || !saved.NoCommandBarPaths {
+	if saved := config.LoadSettings(); !saved.NoCommandBar || !saved.NoCommandBarPaths || !saved.NoCommandBarAutoComplete {
 		t.Errorf("saved %+v", saved)
 	}
 	// With the bar off, its parts can't change.
@@ -602,11 +658,14 @@ func TestCommandBarPage(t *testing.T) {
 		t.Errorf("paths with the bar off: %+v", info)
 	}
 	tt.Click(locales.OptionShowCommandBar())
+	tt.Scroll(500, 300, 0, 200) // the extra switch moved the history down
+	tt.Frame()
 	tt.Click(locales.OptionServerHistory()) // disabled, as the history is off
 	if a.settings.NoServerHistory {
 		t.Error("server history changed with the history picker off")
 	}
 	tt.Click(locales.OptionCmdBarHistory())
+	tt.Frame()
 	tt.Click(locales.OptionServerHistory())
 	if !a.settings.NoServerHistory {
 		t.Error("server history not turned off")
@@ -674,6 +733,7 @@ func TestCommandBarHistoryOrder(t *testing.T) {
 // inserted; history lines with one are dropped.
 func TestCommandBarControlNames(t *testing.T) {
 	a, p, s, tt, home := barServer(t)
+	noAuto(a)
 	for _, name := range []string{"innocent\nid", "a\x1b[2Jb"} {
 		if err := os.WriteFile(filepath.Join(home, name), nil, 0o644); err != nil {
 			t.Skip("the file system takes no such name:", err)

@@ -65,20 +65,29 @@ func connPageApp(t *testing.T, lang string) (*App, *fakePlatform, *ui.Tester) {
 	return a, p, tt
 }
 
-// The header switches the panel between the sessions and the tree of the
-// connections, which has the manager's folders, every one open at first,
-// and no deleted host; the page is kept.
+// The left panel shows the connections tree, which has the manager's
+// folders, every one open at first, and no deleted host; there is no
+// sessions page, since the tabs above the terminal list the sessions.
 func TestConnectionPage(t *testing.T) {
 	a, p, tt := connPageApp(t, "en")
-	if a.left.page != leftConnections || config.LoadSettings().LeftPanelPage != config.LeftPanelConnections {
-		t.Fatalf("page %d, saved %q", a.left.page, config.LoadSettings().LeftPanelPage)
+	if a.left.page != leftConnections {
+		t.Fatalf("page %d", a.left.page)
 	}
 	want := []string{"Production", "  Databases", "    pg-main", "  web-1", "  web-2", "Lab", "  raspberry", "vps"}
 	if got := connShown(a); !slices.Equal(got, want) {
 		t.Fatalf("rows %q, want %q", got, want)
 	}
-	if tt.HasText("old-box") || tt.HasText(locales.NoSessions()) || !tt.HasText(locales.SessionsTitle(0)) {
+	if tt.HasText("old-box") || tt.HasText(locales.NoSessions()) || tt.HasText(locales.SessionsTitle(0)) {
 		t.Errorf("texts %q", tt.Texts())
+	}
+	// The connection manager button is in the header's right-hand group,
+	// beside Options.
+	title, ok := tt.Find(locales.ConnectionsPage())
+	mgr, mok := tt.AccessByRole(ui.RoleButton, locales.ConnectionManager())
+	opt, ook := tt.AccessByRole(ui.RoleButton, locales.Options())
+	if !ok || !mok || !ook || mgr.Bounds.X <= title.X+title.W+40 ||
+		mgr.Bounds.X < opt.Bounds.X-30 || mgr.Bounds.X > opt.Bounds.X+opt.Bounds.W {
+		t.Errorf("Connections title %+v, manager %+v, options %+v (found %v %v %v)", title, mgr.Bounds, opt.Bounds, ok, mok, ook)
 	}
 	// One column: no address, no notes.
 	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "web-1"); !ok || tt.HasText("nginx, front") {
@@ -114,19 +123,12 @@ func TestConnectionPage(t *testing.T) {
 		t.Fatalf("opened: %q", got)
 	}
 
-	// Back to the sessions.
-	if err := tt.Click(locales.SessionsTitle(0)); err != nil {
-		t.Fatal(err)
-	}
-	if a.left.page != leftSessions || !tt.HasText(locales.NoSessions()) || config.LoadSettings().LeftPanelPage != "" {
-		t.Errorf("page %d; texts %q", a.left.page, tt.Texts())
-	}
 	p.SetLocale("zh-Hans")
 	tt.Frame()
-	if err := tt.Click("连接"); err != nil {
-		t.Fatalf("%v; texts %q", err, tt.Texts())
+	if tt.HasText(locales.SessionsTitle(0)) {
+		t.Errorf("sessions page still shown; texts %q", tt.Texts())
 	}
-	for _, s := range []string{"会话 (0)", "连接", "搜索连接", "Production"} {
+	for _, s := range []string{"连接", "搜索连接", "Production"} {
 		if !tt.HasText(s) {
 			if _, ok := tt.Access(s); !ok {
 				t.Errorf("missing %q; texts %q", s, tt.Texts())
@@ -176,8 +178,8 @@ func TestConnectFromPage(t *testing.T) {
 	if _, ok := a.sessionDot(a.hosts.Host("web-1")); ok {
 		t.Error("a dot on a host with no session")
 	}
-	if !tt.HasText(locales.SessionsTitle(1)) {
-		t.Errorf("the count; texts %q", tt.Texts())
+	if a.sessionCount() != 1 || tt.HasText(locales.SessionsTitle(1)) {
+		t.Errorf("count %d; texts %q", a.sessionCount(), tt.Texts())
 	}
 
 	// Enter on the next one opens it in a tab of its own, the page still
@@ -503,8 +505,8 @@ func TestConnectionPageMenus(t *testing.T) {
 	}
 }
 
-// The shortcut switches the pages: to the connections with the keyboard
-// in the search, and back.
+// The shortcut puts the keyboard in the connections search, keeping the
+// Connections page shown.
 func TestConnectionPageShortcut(t *testing.T) {
 	a, _ := testApp(t)
 	managerHosts(a)
@@ -520,21 +522,24 @@ func TestConnectionPageShortcut(t *testing.T) {
 		t.Errorf("rows %q", got)
 	}
 	tt.Key(k.Mods, k.Key)
-	if a.left.page != leftSessions {
-		t.Errorf("page %d", a.left.page)
+	tt.Frame()
+	if a.left.page != leftConnections || tt.HasText(locales.NoSessions()) {
+		t.Errorf("page %d; texts %q", a.left.page, tt.Texts())
 	}
 	// Rebound, the new key does it.
+	tt.ClickAt(760, 400)
 	rebind(&a.settings.Shortcuts, "linux", scLeftPanel, keyCombo{ui.Ctrl | ui.Alt, ui.KeyJ})
 	tt.Key(ui.Ctrl|ui.Alt, ui.KeyJ)
-	if a.left.page != leftConnections {
-		t.Errorf("rebound: page %d", a.left.page)
+	tt.Frame()
+	if a.left.page != leftConnections || !tt.Focused(locales.SearchConnections()) {
+		t.Errorf("rebound: page %d, search focused %v", a.left.page, tt.Focused(locales.SearchConnections()))
 	}
 }
 
-// The sessions page's header button between the options and "+" opens
-// the connection manager, with its tooltip in either language, at the
-// default width and the narrowest; a second click brings the open one to
-// the front instead of opening another.
+// The Connections header's button opens the connection manager, with
+// its tooltip in either language, at the default width and the narrowest;
+// a second click brings the open one to the front instead of opening
+// another.
 func TestHeaderOpensManager(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
 		t.Run(lang, func(t *testing.T) {
@@ -550,8 +555,8 @@ func TestHeaderOpensManager(t *testing.T) {
 			p.tt = tt
 			t.Cleanup(a.CloseAll)
 			tt.Frame()
-			if a.left.page != leftSessions {
-				t.Fatalf("page %d", a.left.page)
+			if a.left.page != leftConnections || tt.HasText(locales.SessionsTitle(n)) {
+				t.Fatalf("page %d; texts %q", a.left.page, tt.Texts())
 			}
 			if b, ok := tt.Access(locales.LocalTerminal()); ok {
 				t.Errorf("the header still has a Local terminal button: %+v", b.Bounds)

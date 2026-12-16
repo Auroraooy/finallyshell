@@ -11,6 +11,7 @@ import (
 
 	"finallyshell/internal/config"
 	"finallyshell/internal/sshx"
+	"finallyshell/internal/transport"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
@@ -35,7 +36,7 @@ func editorSpec(editing bool) WindowSpec {
 	return WindowSpec{
 		Kind:  WindowEditor,
 		Title: title,
-		Width: 680, Height: 600,
+		Width: 680, Height: 672,
 		MinWidth: 600, MinHeight: 440,
 	}
 }
@@ -54,6 +55,7 @@ type editorField int
 const (
 	fieldAddr editorField = iota
 	fieldPort
+	fieldBaud
 	fieldUser
 	fieldKeyPath
 	fieldTermType
@@ -77,6 +79,8 @@ type connEditor struct {
 	nav widgets.NavState // the page shown
 
 	name, addr, port, notes string
+	proto                   string // how the host is reached: config.ProtocolSSH, ProtocolTelnet or ProtocolSerial
+	baud, bits, parity, stop string // a serial host's line
 	auth                    config.AuthKind
 	user                    string
 	password                string
@@ -134,11 +138,19 @@ func (a *App) openEditor(h *config.Host, from WindowKind) {
 		a.plat.FocusWindow(WindowEditor)
 		return
 	}
-	ed := &connEditor{port: "22", user: "root", auth: config.AuthPassword, remember: true, monitor: true}
+	ed := &connEditor{proto: config.ProtocolSSH, port: "22", user: "root", auth: config.AuthPassword,
+		remember: true, monitor: true, baud: "115200", bits: "8", parity: "none", stop: "1"}
 	if h != nil {
 		ed.id = h.ID
+		ed.proto = h.Proto()
 		ed.name, ed.addr, ed.notes = h.Name, h.Addr, h.Notes
 		ed.port = strconv.Itoa(h.PortOr22())
+		if ed.proto == config.ProtocolTelnet {
+			ed.port = strconv.Itoa(h.PortOrDefault(23))
+		}
+		sc := h.SerialOrDefault()
+		ed.baud, ed.bits = strconv.Itoa(sc.Baud), strconv.Itoa(sc.DataBits)
+		ed.parity, ed.stop = sc.Parity, strconv.Itoa(sc.StopBits)
 		ed.auth, ed.user, ed.keyPath = h.Auth, h.User, h.KeyPath
 		switch ed.auth {
 		case config.AuthAgent:
@@ -179,20 +191,56 @@ func validTermType(s string) bool {
 	})
 }
 
+// atoiOr reads s as a number, def when it is not one.
+func atoiOr(s string, def int) int {
+	if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
+		return n
+	}
+	return def
+}
+
+// defaultPort sets the port a protocol uses where the one typed is the
+// other's: 23 for Telnet, 22 for SSH.
+func (ed *connEditor) defaultPort() {
+	switch ed.proto {
+	case config.ProtocolTelnet:
+		if ed.port == "" || ed.port == "22" {
+			ed.port = "23"
+		}
+	case config.ProtocolSSH:
+		if ed.port == "" || ed.port == "23" {
+			ed.port = "22"
+		}
+	}
+}
+
 // problems are what is wrong with the fields, said in the language shown.
 func (ed *connEditor) problems() map[editorField]string {
 	errs := map[editorField]string{}
 	if strings.TrimSpace(ed.addr) == "" {
-		errs[fieldAddr] = locales.ErrHostRequired()
+		if ed.proto == config.ProtocolSerial {
+			errs[fieldAddr] = locales.ErrSerialPortRequired()
+		} else {
+			errs[fieldAddr] = locales.ErrHostRequired()
+		}
+	}
+	if ed.proto == config.ProtocolSerial {
+		if n, err := strconv.Atoi(strings.TrimSpace(ed.baud)); err != nil || n < 50 || n > 4000000 {
+			errs[fieldBaud] = locales.ErrBaudInvalid()
+		}
+		ed.proxyProblems(errs)
+		return errs
 	}
 	if port, err := strconv.Atoi(strings.TrimSpace(ed.port)); err != nil || port < 1 || port > 65535 {
 		errs[fieldPort] = locales.ErrPortInvalid()
 	}
-	if strings.TrimSpace(ed.user) == "" {
-		errs[fieldUser] = locales.ErrUserRequired()
-	}
-	if ed.auth == config.AuthKey && ed.key.file() && strings.TrimSpace(ed.keyPath) == "" {
-		errs[fieldKeyPath] = locales.ErrKeyFileRequired()
+	if ed.proto == config.ProtocolSSH {
+		if strings.TrimSpace(ed.user) == "" {
+			errs[fieldUser] = locales.ErrUserRequired()
+		}
+		if ed.auth == config.AuthKey && ed.key.file() && strings.TrimSpace(ed.keyPath) == "" {
+			errs[fieldKeyPath] = locales.ErrKeyFileRequired()
+		}
 	}
 	if !validTermType(strings.TrimSpace(ed.termType)) {
 		errs[fieldTermType] = locales.ErrTermTypeInvalid()
@@ -210,7 +258,7 @@ func (a *App) saveEditor() {
 	a.refreshKeyChoice(ed)
 	if errs := ed.problems(); len(errs) > 0 {
 		first, here := "", false
-		for _, f := range append([]editorField{fieldAddr, fieldPort, fieldUser, fieldKeyPath, fieldTermType}, proxyFieldOrder...) {
+		for _, f := range append([]editorField{fieldAddr, fieldPort, fieldBaud, fieldUser, fieldKeyPath, fieldTermType}, proxyFieldOrder...) {
 			if errs[f] != "" {
 				first = cmp.Or(first, f.page())
 				here = here || f.page() == ed.nav.Page
@@ -234,21 +282,41 @@ func (a *App) saveEditor() {
 		ed.id = h.ID
 	}
 	port, _ := strconv.Atoi(strings.TrimSpace(ed.port))
-	h.Name, h.Addr, h.Port, h.Notes = strings.TrimSpace(ed.name), strings.TrimSpace(ed.addr), port, ed.notes
-	h.User, h.Auth = strings.TrimSpace(ed.user), ed.auth
-	secret := ed.password
-	h.KeyPath = ""
-	switch ed.auth {
-	case config.AuthKey:
-		h.KeyPath, secret = strings.TrimSpace(ed.keyPath), ed.passphrase
-		if !ed.key.file() { // the passphrase is kept with the key
-			h.KeyPath, secret = "", ""
-		}
-	case config.AuthAgent:
-		secret = ""
+	h.Name, h.Addr, h.Notes = strings.TrimSpace(ed.name), strings.TrimSpace(ed.addr), ed.notes
+	h.Protocol = ed.proto
+	if h.Protocol == config.ProtocolSSH {
+		h.Protocol = ""
 	}
-	a.saveKeyChoice(h, ed)
-	a.keepLogin(h, secret, ed.remember, ed.readingSecret)
+	switch h.Proto() {
+	case config.ProtocolSerial:
+		h.Port = 0
+		h.Serial = &config.SerialConfig{
+			Baud:     atoiOr(ed.baud, config.DefaultBaud),
+			DataBits: atoiOr(ed.bits, config.DefaultDataBits),
+			Parity:   ed.parity,
+			StopBits: atoiOr(ed.stop, config.DefaultStopBits),
+		}
+		h.User, h.Auth, h.KeyPath, h.KeyID = "", "", "", ""
+	case config.ProtocolTelnet:
+		h.Port, h.Serial = port, nil
+		h.User, h.Auth, h.KeyPath, h.KeyID = "", "", "", ""
+	default:
+		h.Port, h.Serial = port, nil
+		h.User, h.Auth = strings.TrimSpace(ed.user), ed.auth
+		secret := ed.password
+		h.KeyPath = ""
+		switch ed.auth {
+		case config.AuthKey:
+			h.KeyPath, secret = strings.TrimSpace(ed.keyPath), ed.passphrase
+			if !ed.key.file() { // the passphrase is kept with the key
+				h.KeyPath, secret = "", ""
+			}
+		case config.AuthAgent:
+			secret = ""
+		}
+		a.saveKeyChoice(h, ed)
+		a.keepLogin(h, secret, ed.remember, ed.readingSecret)
+	}
 	h.NoMonitor = !ed.monitor
 	h.LoginCommandID = ed.loginCommandID
 	h.TermType, h.Backspace, h.Delete, h.Encoding = strings.TrimSpace(ed.termType), ed.backspace, ed.delete, ed.encoding
@@ -324,8 +392,12 @@ func (a *App) editorView(c *ui.Context) {
 	pages := []widgets.NavPage{
 		{ID: editorSSH, Title: locales.EditorPageSSH, View: func(c *ui.Context) { a.sshPage(c, ed, errs, input) }},
 		{ID: editorTerminal, Title: locales.EditorPageTerminal, View: func(c *ui.Context) { a.terminalPage(c, ed, errs, input) }},
-		{ID: editorProxy, Title: locales.EditorPageProxy, View: func(c *ui.Context) { a.proxyPage(c, ed, errs, input) }},
-		{ID: editorTunnels, Title: locales.EditorPageTunnels, View: func(c *ui.Context) { a.tunnelsPage(c, ed) }},
+	}
+	if ed.proto == config.ProtocolSSH {
+		pages = append(pages,
+			widgets.NavPage{ID: editorProxy, Title: locales.EditorPageProxy, View: func(c *ui.Context) { a.proxyPage(c, ed, errs, input) }},
+			widgets.NavPage{ID: editorTunnels, Title: locales.EditorPageTunnels, View: func(c *ui.Context) { a.tunnelsPage(c, ed) }},
+		)
 	}
 	ui.Column(c).Fill().Children(func() {
 		widgets.NavPages(c, &ed.nav, pages).Grow(1).MinHeight(0)
@@ -353,20 +425,58 @@ func (a *App) editorView(c *ui.Context) {
 func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	ui.Form(c, func() {
 		ui.Fieldset(c, locales.SectionGeneral(), func() {
+			ui.Field(c, locales.FieldProtocol(), func() {
+				protos := []string{config.ProtocolSSH, config.ProtocolTelnet, config.ProtocolSerial}
+				names := []string{locales.ProtoSSH(), locales.ProtoTelnet(), locales.ProtoSerial()}
+				chosen := names[max(slices.Index(protos, ed.proto), 0)]
+				if ui.Select(c, &chosen, names).Width(160).Changed() {
+					ed.proto = protos[slices.Index(names, chosen)]
+					ed.defaultPort()
+					ed.nav.Page = editorSSH
+				}
+			})
 			ui.Field(c, locales.FieldName(), func() {
 				input(ui.TextInput(c, &ed.name).Placeholder(locales.FieldNamePlaceholder()))
 			})
-			ui.Field(c, locales.FieldHost(), func() {
-				input(ui.TextInput(c, &ed.addr).Placeholder(locales.FieldHostPlaceholder()).AutoFocus())
-			}).Error(errs[fieldAddr])
-			ui.Field(c, locales.FieldPort(), func() {
-				input(ui.TextInput(c, &ed.port).Width(90))
-			}).Error(errs[fieldPort])
+			if ed.proto == config.ProtocolSerial {
+				ui.Field(c, locales.FieldSerialPort(), func() {
+					if ports := transport.SerialPorts(); len(ports) > 0 {
+						input(ui.Combobox(c, &ed.addr, ports).Placeholder("COM3"))
+					} else {
+						input(ui.TextInput(c, &ed.addr).Placeholder("COM3"))
+					}
+				}).Error(errs[fieldAddr]).Description(locales.FieldSerialPortHint())
+				ui.Field(c, locales.FieldBaud(), func() {
+					speeds := []string{"9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"}
+					input(ui.Combobox(c, &ed.baud, speeds).Width(140))
+				}).Error(errs[fieldBaud])
+				ui.Field(c, locales.FieldSerialLine(), func() {
+					bits, stops := []string{"5", "6", "7", "8"}, []string{"1", "2"}
+					values := []string{"none", "odd", "even", "mark", "space"}
+					labels := []string{locales.ParityNone(), locales.ParityOdd(), locales.ParityEven(), locales.ParityMark(), locales.ParitySpace()}
+					parity := labels[max(slices.Index(values, ed.parity), 0)]
+					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+						input(ui.Select(c, &ed.bits, bits).Width(64))
+						if ui.Select(c, &parity, labels).Width(96).Changed() {
+							ed.parity = values[slices.Index(labels, parity)]
+						}
+						input(ui.Select(c, &ed.stop, stops).Width(64))
+					})
+				}).Description(locales.FieldSerialLineHint())
+			} else {
+				ui.Field(c, locales.FieldHost(), func() {
+					input(ui.TextInput(c, &ed.addr).Placeholder(locales.FieldHostPlaceholder()).AutoFocus())
+				}).Error(errs[fieldAddr])
+				ui.Field(c, locales.FieldPort(), func() {
+					input(ui.TextInput(c, &ed.port).Width(90))
+				}).Error(errs[fieldPort])
+			}
 			ui.Field(c, locales.FieldNotes(), func() {
 				ui.TextArea(c, &ed.notes).Lines(2, 4)
 			})
 		})
-		ui.Fieldset(c, locales.SectionAuth(), func() {
+		if ed.proto == config.ProtocolSSH {
+			ui.Fieldset(c, locales.SectionAuth(), func() {
 			ui.Field(c, locales.FieldAuth(), func() {
 				kinds := []config.AuthKind{config.AuthPassword, config.AuthKey, config.AuthAgent}
 				names := []string{locales.AuthPassword(), locales.AuthKey(), locales.AuthAgent()}
@@ -412,6 +522,7 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 				ui.Checkbox(c, &ed.monitor, locales.MonitorChannel())
 			}).Description(locales.MonitorChannelHint())
 		}).Gap(6)
+		}
 	})
 }
 

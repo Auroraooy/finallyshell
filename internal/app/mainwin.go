@@ -142,7 +142,7 @@ func (a *App) openMainWindowAt(from *mainWin, at *ui.Point) *mainWin {
 	w.bottomHidden = from.bottomHidden
 	a.in(w, func() {
 		a.restoreLeftPanel()
-		a.left.page = leftSessions
+		a.left.page = leftConnections
 	})
 	width, height := float32(mainWinWidth), float32(mainWinHeight)
 	if first := a.wins[0]; first.mainW > 0 && first.mainH > 0 && !first.fullScreen.on {

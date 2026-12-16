@@ -11,10 +11,9 @@ import (
 )
 
 // The parts of the server monitor that can be hidden, by their key in
-// the monitorHidden setting. The IP line and the System info button
-// always show.
+// the monitorHidden setting. The IP line always shows.
 const (
-	partUptime    = "uptime"    // the uptime and load lines
+	partUptime    = "uptime"    // the uptime and load line
 	partCPU       = "cpu"       // the CPU, memory and swap bars
 	partProcesses = "processes" // the top-processes table
 	partNetwork   = "network"   // the speeds row and its graph

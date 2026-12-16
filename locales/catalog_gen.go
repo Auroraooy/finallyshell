@@ -330,6 +330,22 @@ func (msgs Messages) Memory() string {
 	return Catalog.Format(msgs.locale, "memory", nil)
 }
 
+// MemShare says "Share"
+// in the language the app shows.
+//
+// Header of the process list's column of each process's memory as a share
+// of the server's, about 5 characters.
+func MemShare() string { return In(i18n.Locale()).MemShare() }
+
+// MemShare says "Share"
+// in the language of msgs.
+//
+// Header of the process list's column of each process's memory as a share
+// of the server's, about 5 characters.
+func (msgs Messages) MemShare() string {
+	return Catalog.Format(msgs.locale, "memShare", nil)
+}
+
 // Swap says "Swap"
 // in the language the app shows.
 func Swap() string { return In(i18n.Locale()).Swap() }
@@ -632,11 +648,11 @@ func (msgs Messages) DeleteHostBody() string {
 	return Catalog.Format(msgs.locale, "deleteHostBody", nil)
 }
 
-// ScSwitchLeftPanel says "Switch sessions / connections"
+// ScSwitchLeftPanel says "Connections: focus search"
 // in the language the app shows.
 func ScSwitchLeftPanel() string { return In(i18n.Locale()).ScSwitchLeftPanel() }
 
-// ScSwitchLeftPanel says "Switch sessions / connections"
+// ScSwitchLeftPanel says "Connections: focus search"
 // in the language of msgs.
 func (msgs Messages) ScSwitchLeftPanel() string {
 	return Catalog.Format(msgs.locale, "scSwitchLeftPanel", nil)
@@ -2030,6 +2046,196 @@ func (msgs Messages) SectionAdvanced() string {
 	return Catalog.Format(msgs.locale, "sectionAdvanced", nil)
 }
 
+// FieldProtocol says "Protocol"
+// in the language the app shows.
+func FieldProtocol() string { return In(i18n.Locale()).FieldProtocol() }
+
+// FieldProtocol says "Protocol"
+// in the language of msgs.
+func (msgs Messages) FieldProtocol() string {
+	return Catalog.Format(msgs.locale, "fieldProtocol", nil)
+}
+
+// ProtoSSH says "SSH"
+// in the language the app shows.
+func ProtoSSH() string { return In(i18n.Locale()).ProtoSSH() }
+
+// ProtoSSH says "SSH"
+// in the language of msgs.
+func (msgs Messages) ProtoSSH() string {
+	return Catalog.Format(msgs.locale, "protoSSH", nil)
+}
+
+// ProtoTelnet says "Telnet"
+// in the language the app shows.
+func ProtoTelnet() string { return In(i18n.Locale()).ProtoTelnet() }
+
+// ProtoTelnet says "Telnet"
+// in the language of msgs.
+func (msgs Messages) ProtoTelnet() string {
+	return Catalog.Format(msgs.locale, "protoTelnet", nil)
+}
+
+// ProtoSerial says "Serial"
+// in the language the app shows.
+func ProtoSerial() string { return In(i18n.Locale()).ProtoSerial() }
+
+// ProtoSerial says "Serial"
+// in the language of msgs.
+func (msgs Messages) ProtoSerial() string {
+	return Catalog.Format(msgs.locale, "protoSerial", nil)
+}
+
+// FieldSerialPort says "Serial port"
+// in the language the app shows.
+func FieldSerialPort() string { return In(i18n.Locale()).FieldSerialPort() }
+
+// FieldSerialPort says "Serial port"
+// in the language of msgs.
+func (msgs Messages) FieldSerialPort() string {
+	return Catalog.Format(msgs.locale, "fieldSerialPort", nil)
+}
+
+// FieldSerialPortHint says "The port of this computer, as COM3 or /dev/ttyUSB0."
+// in the language the app shows.
+func FieldSerialPortHint() string { return In(i18n.Locale()).FieldSerialPortHint() }
+
+// FieldSerialPortHint says "The port of this computer, as COM3 or /dev/ttyUSB0."
+// in the language of msgs.
+func (msgs Messages) FieldSerialPortHint() string {
+	return Catalog.Format(msgs.locale, "fieldSerialPortHint", nil)
+}
+
+// FieldBaud says "Baud rate"
+// in the language the app shows.
+func FieldBaud() string { return In(i18n.Locale()).FieldBaud() }
+
+// FieldBaud says "Baud rate"
+// in the language of msgs.
+func (msgs Messages) FieldBaud() string {
+	return Catalog.Format(msgs.locale, "fieldBaud", nil)
+}
+
+// FieldSerialLine says "Data bits · parity · stop bits"
+// in the language the app shows.
+func FieldSerialLine() string { return In(i18n.Locale()).FieldSerialLine() }
+
+// FieldSerialLine says "Data bits · parity · stop bits"
+// in the language of msgs.
+func (msgs Messages) FieldSerialLine() string {
+	return Catalog.Format(msgs.locale, "fieldSerialLine", nil)
+}
+
+// FieldSerialLineHint says "8N1 unless the device says otherwise."
+// in the language the app shows.
+func FieldSerialLineHint() string { return In(i18n.Locale()).FieldSerialLineHint() }
+
+// FieldSerialLineHint says "8N1 unless the device says otherwise."
+// in the language of msgs.
+func (msgs Messages) FieldSerialLineHint() string {
+	return Catalog.Format(msgs.locale, "fieldSerialLineHint", nil)
+}
+
+// ParityNone says "None"
+// in the language the app shows.
+func ParityNone() string { return In(i18n.Locale()).ParityNone() }
+
+// ParityNone says "None"
+// in the language of msgs.
+func (msgs Messages) ParityNone() string {
+	return Catalog.Format(msgs.locale, "parityNone", nil)
+}
+
+// ParityOdd says "Odd"
+// in the language the app shows.
+func ParityOdd() string { return In(i18n.Locale()).ParityOdd() }
+
+// ParityOdd says "Odd"
+// in the language of msgs.
+func (msgs Messages) ParityOdd() string {
+	return Catalog.Format(msgs.locale, "parityOdd", nil)
+}
+
+// ParityEven says "Even"
+// in the language the app shows.
+func ParityEven() string { return In(i18n.Locale()).ParityEven() }
+
+// ParityEven says "Even"
+// in the language of msgs.
+func (msgs Messages) ParityEven() string {
+	return Catalog.Format(msgs.locale, "parityEven", nil)
+}
+
+// ParityMark says "Mark"
+// in the language the app shows.
+func ParityMark() string { return In(i18n.Locale()).ParityMark() }
+
+// ParityMark says "Mark"
+// in the language of msgs.
+func (msgs Messages) ParityMark() string {
+	return Catalog.Format(msgs.locale, "parityMark", nil)
+}
+
+// ParitySpace says "Space"
+// in the language the app shows.
+func ParitySpace() string { return In(i18n.Locale()).ParitySpace() }
+
+// ParitySpace says "Space"
+// in the language of msgs.
+func (msgs Messages) ParitySpace() string {
+	return Catalog.Format(msgs.locale, "paritySpace", nil)
+}
+
+// ErrSerialPortRequired says "The serial port is required."
+// in the language the app shows.
+func ErrSerialPortRequired() string { return In(i18n.Locale()).ErrSerialPortRequired() }
+
+// ErrSerialPortRequired says "The serial port is required."
+// in the language of msgs.
+func (msgs Messages) ErrSerialPortRequired() string {
+	return Catalog.Format(msgs.locale, "errSerialPortRequired", nil)
+}
+
+// ErrBaudInvalid says "The baud rate is invalid."
+// in the language the app shows.
+func ErrBaudInvalid() string { return In(i18n.Locale()).ErrBaudInvalid() }
+
+// ErrBaudInvalid says "The baud rate is invalid."
+// in the language of msgs.
+func (msgs Messages) ErrBaudInvalid() string {
+	return Catalog.Format(msgs.locale, "errBaudInvalid", nil)
+}
+
+// TelnetTerminal says "Telnet session"
+// in the language the app shows.
+func TelnetTerminal() string { return In(i18n.Locale()).TelnetTerminal() }
+
+// TelnetTerminal says "Telnet session"
+// in the language of msgs.
+func (msgs Messages) TelnetTerminal() string {
+	return Catalog.Format(msgs.locale, "telnetTerminal", nil)
+}
+
+// SerialTerminal says "Serial port"
+// in the language the app shows.
+func SerialTerminal() string { return In(i18n.Locale()).SerialTerminal() }
+
+// SerialTerminal says "Serial port"
+// in the language of msgs.
+func (msgs Messages) SerialTerminal() string {
+	return Catalog.Format(msgs.locale, "serialTerminal", nil)
+}
+
+// PlainNotAvailable says "No server data in this session"
+// in the language the app shows.
+func PlainNotAvailable() string { return In(i18n.Locale()).PlainNotAvailable() }
+
+// PlainNotAvailable says "No server data in this session"
+// in the language of msgs.
+func (msgs Messages) PlainNotAvailable() string {
+	return Catalog.Format(msgs.locale, "plainNotAvailable", nil)
+}
+
 // FieldNotes says "Notes"
 // in the language the app shows.
 func FieldNotes() string { return In(i18n.Locale()).FieldNotes() }
@@ -2098,6 +2304,58 @@ func Browse() string { return In(i18n.Locale()).Browse() }
 // in the language of msgs.
 func (msgs Messages) Browse() string {
 	return Catalog.Format(msgs.locale, "browse", nil)
+}
+
+// ChooseUploadFile says "Choose a file to send"
+// in the language the app shows.
+func ChooseUploadFile() string { return In(i18n.Locale()).ChooseUploadFile() }
+
+// ChooseUploadFile says "Choose a file to send"
+// in the language of msgs.
+func (msgs Messages) ChooseUploadFile() string {
+	return Catalog.Format(msgs.locale, "chooseUploadFile", nil)
+}
+
+// ZmodemReceived says "Received {count, plural, one {# file} other {# files}} into {dir}"
+// in the language the app shows.
+func ZmodemReceived(count int, dir string) string {
+	return In(i18n.Locale()).ZmodemReceived(count, dir)
+}
+
+// ZmodemReceived says "Received {count, plural, one {# file} other {# files}} into {dir}"
+// in the language of msgs.
+func (msgs Messages) ZmodemReceived(count int, dir string) string {
+	return Catalog.Format(msgs.locale, "zmodemReceived", map[string]any{"count": count, "dir": dir})
+}
+
+// ZmodemSent says "Sent {name}"
+// in the language the app shows.
+func ZmodemSent(name string) string { return In(i18n.Locale()).ZmodemSent(name) }
+
+// ZmodemSent says "Sent {name}"
+// in the language of msgs.
+func (msgs Messages) ZmodemSent(name string) string {
+	return Catalog.Format(msgs.locale, "zmodemSent", map[string]any{"name": name})
+}
+
+// ZmodemFailed says "Transfer failed: {error}"
+// in the language the app shows.
+func ZmodemFailed(error string) string { return In(i18n.Locale()).ZmodemFailed(error) }
+
+// ZmodemFailed says "Transfer failed: {error}"
+// in the language of msgs.
+func (msgs Messages) ZmodemFailed(error string) string {
+	return Catalog.Format(msgs.locale, "zmodemFailed", map[string]any{"error": error})
+}
+
+// ZmodemCanceled says "Transfer canceled"
+// in the language the app shows.
+func ZmodemCanceled() string { return In(i18n.Locale()).ZmodemCanceled() }
+
+// ZmodemCanceled says "Transfer canceled"
+// in the language of msgs.
+func (msgs Messages) ZmodemCanceled() string {
+	return Catalog.Format(msgs.locale, "zmodemCanceled", nil)
 }
 
 // ChooseKeyFile says "Choose a private key"
@@ -4716,6 +4974,26 @@ func (msgs Messages) CmdBarCommands() string {
 	return Catalog.Format(msgs.locale, "cmdBarCommands", nil)
 }
 
+// CmdBarSubcommands says "Subcommands"
+// in the language the app shows.
+func CmdBarSubcommands() string { return In(i18n.Locale()).CmdBarSubcommands() }
+
+// CmdBarSubcommands says "Subcommands"
+// in the language of msgs.
+func (msgs Messages) CmdBarSubcommands() string {
+	return Catalog.Format(msgs.locale, "cmdBarSubcommands", nil)
+}
+
+// CmdBarOptions says "Options"
+// in the language the app shows.
+func CmdBarOptions() string { return In(i18n.Locale()).CmdBarOptions() }
+
+// CmdBarOptions says "Options"
+// in the language of msgs.
+func (msgs Messages) CmdBarOptions() string {
+	return Catalog.Format(msgs.locale, "cmdBarOptions", nil)
+}
+
 // CmdBarHistory says "History"
 // in the language the app shows.
 func CmdBarHistory() string { return In(i18n.Locale()).CmdBarHistory() }
@@ -4724,6 +5002,36 @@ func CmdBarHistory() string { return In(i18n.Locale()).CmdBarHistory() }
 // in the language of msgs.
 func (msgs Messages) CmdBarHistory() string {
 	return Catalog.Format(msgs.locale, "cmdBarHistory", nil)
+}
+
+// CmdBarSend says "Send"
+// in the language the app shows.
+func CmdBarSend() string { return In(i18n.Locale()).CmdBarSend() }
+
+// CmdBarSend says "Send"
+// in the language of msgs.
+func (msgs Messages) CmdBarSend() string {
+	return Catalog.Format(msgs.locale, "cmdBarSend", nil)
+}
+
+// CmdBarPasteSend says "Paste and send"
+// in the language the app shows.
+func CmdBarPasteSend() string { return In(i18n.Locale()).CmdBarPasteSend() }
+
+// CmdBarPasteSend says "Paste and send"
+// in the language of msgs.
+func (msgs Messages) CmdBarPasteSend() string {
+	return Catalog.Format(msgs.locale, "cmdBarPasteSend", nil)
+}
+
+// CmdBarSendLine says "Send the command line"
+// in the language the app shows.
+func CmdBarSendLine() string { return In(i18n.Locale()).CmdBarSendLine() }
+
+// CmdBarSendLine says "Send the command line"
+// in the language of msgs.
+func (msgs Messages) CmdBarSendLine() string {
+	return Catalog.Format(msgs.locale, "cmdBarSendLine", nil)
 }
 
 // CmdBarNoMatches says "No matches"
@@ -4754,6 +5062,16 @@ func CmdBarPickHint() string { return In(i18n.Locale()).CmdBarPickHint() }
 // in the language of msgs.
 func (msgs Messages) CmdBarPickHint() string {
 	return Catalog.Format(msgs.locale, "cmdBarPickHint", nil)
+}
+
+// CmdBarAutoHint says "Arrows choose, Tab inserts, Enter sends"
+// in the language the app shows.
+func CmdBarAutoHint() string { return In(i18n.Locale()).CmdBarAutoHint() }
+
+// CmdBarAutoHint says "Arrows choose, Tab inserts, Enter sends"
+// in the language of msgs.
+func (msgs Messages) CmdBarAutoHint() string {
+	return Catalog.Format(msgs.locale, "cmdBarAutoHint", nil)
 }
 
 // CmdBarHistoryHint says "←/→ picks a word, Enter inserts"
@@ -4826,21 +5144,21 @@ func (msgs Messages) CmdBarKeys() string {
 	return Catalog.Format(msgs.locale, "cmdBarKeys", nil)
 }
 
-// CmdBarKeyEnter says "Sends the line to the shell"
+// CmdBarKeyEnter says "Sends the line to the shell; in an open list, inserts the highlighted item"
 // in the language the app shows.
 func CmdBarKeyEnter() string { return In(i18n.Locale()).CmdBarKeyEnter() }
 
-// CmdBarKeyEnter says "Sends the line to the shell"
+// CmdBarKeyEnter says "Sends the line to the shell; in an open list, inserts the highlighted item"
 // in the language of msgs.
 func (msgs Messages) CmdBarKeyEnter() string {
 	return Catalog.Format(msgs.locale, "cmdBarKeyEnter", nil)
 }
 
-// CmdBarKeyTab says "Completes a path, or the command name in the first word"
+// CmdBarKeyTab says "Completes a path, command name, subcommand or option"
 // in the language the app shows.
 func CmdBarKeyTab() string { return In(i18n.Locale()).CmdBarKeyTab() }
 
-// CmdBarKeyTab says "Completes a path, or the command name in the first word"
+// CmdBarKeyTab says "Completes a path, command name, subcommand or option"
 // in the language of msgs.
 func (msgs Messages) CmdBarKeyTab() string {
 	return Catalog.Format(msgs.locale, "cmdBarKeyTab", nil)
@@ -4904,6 +5222,26 @@ func OptionShowCommandBarNote() string { return In(i18n.Locale()).OptionShowComm
 // in the language of msgs.
 func (msgs Messages) OptionShowCommandBarNote() string {
 	return Catalog.Format(msgs.locale, "optionShowCommandBarNote", nil)
+}
+
+// OptionCmdBarAutoComplete says "Auto-complete while typing"
+// in the language the app shows.
+func OptionCmdBarAutoComplete() string { return In(i18n.Locale()).OptionCmdBarAutoComplete() }
+
+// OptionCmdBarAutoComplete says "Auto-complete while typing"
+// in the language of msgs.
+func (msgs Messages) OptionCmdBarAutoComplete() string {
+	return Catalog.Format(msgs.locale, "optionCmdBarAutoComplete", nil)
+}
+
+// OptionCmdBarAutoCompleteNote says "Lists command names, subcommands, options and paths as the bar is typed in; when off, Tab still opens the lists."
+// in the language the app shows.
+func OptionCmdBarAutoCompleteNote() string { return In(i18n.Locale()).OptionCmdBarAutoCompleteNote() }
+
+// OptionCmdBarAutoCompleteNote says "Lists command names, subcommands, options and paths as the bar is typed in; when off, Tab still opens the lists."
+// in the language of msgs.
+func (msgs Messages) OptionCmdBarAutoCompleteNote() string {
+	return Catalog.Format(msgs.locale, "optionCmdBarAutoCompleteNote", nil)
 }
 
 // OptionCmdBarPaths says "Path picker"
@@ -9710,11 +10048,11 @@ func (msgs Messages) LayoutBlockMonitor() string {
 	return Catalog.Format(msgs.locale, "layoutBlockMonitor", nil)
 }
 
-// LayoutBlockSessions says "Session list"
+// LayoutBlockSessions says "Connections"
 // in the language the app shows.
 func LayoutBlockSessions() string { return In(i18n.Locale()).LayoutBlockSessions() }
 
-// LayoutBlockSessions says "Session list"
+// LayoutBlockSessions says "Connections"
 // in the language of msgs.
 func (msgs Messages) LayoutBlockSessions() string {
 	return Catalog.Format(msgs.locale, "layoutBlockSessions", nil)
@@ -9740,11 +10078,11 @@ func (msgs Messages) LayoutBlockMonitorShort() string {
 	return Catalog.Format(msgs.locale, "layoutBlockMonitorShort", nil)
 }
 
-// LayoutBlockSessionsShort says "Sessions"
+// LayoutBlockSessionsShort says "Connections"
 // in the language the app shows.
 func LayoutBlockSessionsShort() string { return In(i18n.Locale()).LayoutBlockSessionsShort() }
 
-// LayoutBlockSessionsShort says "Sessions"
+// LayoutBlockSessionsShort says "Connections"
 // in the language of msgs.
 func (msgs Messages) LayoutBlockSessionsShort() string {
 	return Catalog.Format(msgs.locale, "layoutBlockSessionsShort", nil)
@@ -9770,11 +10108,11 @@ func (msgs Messages) LayoutBlockMonitorInline() string {
 	return Catalog.Format(msgs.locale, "layoutBlockMonitorInline", nil)
 }
 
-// LayoutBlockSessionsInline says "the session list"
+// LayoutBlockSessionsInline says "the connection list"
 // in the language the app shows.
 func LayoutBlockSessionsInline() string { return In(i18n.Locale()).LayoutBlockSessionsInline() }
 
-// LayoutBlockSessionsInline says "the session list"
+// LayoutBlockSessionsInline says "the connection list"
 // in the language of msgs.
 func (msgs Messages) LayoutBlockSessionsInline() string {
 	return Catalog.Format(msgs.locale, "layoutBlockSessionsInline", nil)
@@ -9890,11 +10228,11 @@ func (msgs Messages) LayoutPresetDefault() string {
 	return Catalog.Format(msgs.locale, "layoutPresetDefault", nil)
 }
 
-// LayoutPresetSessionsTop says "Sessions on top"
+// LayoutPresetSessionsTop says "Connections on top"
 // in the language the app shows.
 func LayoutPresetSessionsTop() string { return In(i18n.Locale()).LayoutPresetSessionsTop() }
 
-// LayoutPresetSessionsTop says "Sessions on top"
+// LayoutPresetSessionsTop says "Connections on top"
 // in the language of msgs.
 func (msgs Messages) LayoutPresetSessionsTop() string {
 	return Catalog.Format(msgs.locale, "layoutPresetSessionsTop", nil)
@@ -10034,6 +10372,156 @@ func TabCommands() string { return In(i18n.Locale()).TabCommands() }
 // in the language of msgs.
 func (msgs Messages) TabCommands() string {
 	return Catalog.Format(msgs.locale, "tabCommands", nil)
+}
+
+// QuickPresets says "Presets"
+// in the language the app shows.
+func QuickPresets() string { return In(i18n.Locale()).QuickPresets() }
+
+// QuickPresets says "Presets"
+// in the language of msgs.
+func (msgs Messages) QuickPresets() string {
+	return Catalog.Format(msgs.locale, "quickPresets", nil)
+}
+
+// QuickPresetsAll says "Show all presets"
+// in the language the app shows.
+func QuickPresetsAll() string { return In(i18n.Locale()).QuickPresetsAll() }
+
+// QuickPresetsAll says "Show all presets"
+// in the language of msgs.
+func (msgs Messages) QuickPresetsAll() string {
+	return Catalog.Format(msgs.locale, "quickPresetsAll", nil)
+}
+
+// QuickAllHidden says "Every group is hidden; check the ones to show in Presets."
+// in the language the app shows.
+func QuickAllHidden() string { return In(i18n.Locale()).QuickAllHidden() }
+
+// QuickAllHidden says "Every group is hidden; check the ones to show in Presets."
+// in the language of msgs.
+func (msgs Messages) QuickAllHidden() string {
+	return Catalog.Format(msgs.locale, "quickAllHidden", nil)
+}
+
+// QuickPresetsNote says "Built-in router commands (OpenWrt / BusyBox) and general ones, from the OpenWrt and BusyBox documentation."
+// in the language the app shows.
+func QuickPresetsNote() string { return In(i18n.Locale()).QuickPresetsNote() }
+
+// QuickPresetsNote says "Built-in router commands (OpenWrt / BusyBox) and general ones, from the OpenWrt and BusyBox documentation."
+// in the language of msgs.
+func (msgs Messages) QuickPresetsNote() string {
+	return Catalog.Format(msgs.locale, "quickPresetsNote", nil)
+}
+
+// QuickPresetRouterSystem says "Router · System"
+// in the language the app shows.
+func QuickPresetRouterSystem() string { return In(i18n.Locale()).QuickPresetRouterSystem() }
+
+// QuickPresetRouterSystem says "Router · System"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterSystem() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterSystem", nil)
+}
+
+// QuickPresetRouterNetwork says "Router · Network"
+// in the language the app shows.
+func QuickPresetRouterNetwork() string { return In(i18n.Locale()).QuickPresetRouterNetwork() }
+
+// QuickPresetRouterNetwork says "Router · Network"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterNetwork() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterNetwork", nil)
+}
+
+// QuickPresetRouterWireless says "Router · Wireless"
+// in the language the app shows.
+func QuickPresetRouterWireless() string { return In(i18n.Locale()).QuickPresetRouterWireless() }
+
+// QuickPresetRouterWireless says "Router · Wireless"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterWireless() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterWireless", nil)
+}
+
+// QuickPresetRouterService says "Router · Services"
+// in the language the app shows.
+func QuickPresetRouterService() string { return In(i18n.Locale()).QuickPresetRouterService() }
+
+// QuickPresetRouterService says "Router · Services"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterService() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterService", nil)
+}
+
+// QuickPresetRouterPackageOpkg says "Router · Packages (opkg)"
+// in the language the app shows.
+func QuickPresetRouterPackageOpkg() string { return In(i18n.Locale()).QuickPresetRouterPackageOpkg() }
+
+// QuickPresetRouterPackageOpkg says "Router · Packages (opkg)"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterPackageOpkg() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterPackageOpkg", nil)
+}
+
+// QuickPresetRouterPackageApk says "Router · Packages (apk)"
+// in the language the app shows.
+func QuickPresetRouterPackageApk() string { return In(i18n.Locale()).QuickPresetRouterPackageApk() }
+
+// QuickPresetRouterPackageApk says "Router · Packages (apk)"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterPackageApk() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterPackageApk", nil)
+}
+
+// QuickPresetRouterStorage says "Router · Storage"
+// in the language the app shows.
+func QuickPresetRouterStorage() string { return In(i18n.Locale()).QuickPresetRouterStorage() }
+
+// QuickPresetRouterStorage says "Router · Storage"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterStorage() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterStorage", nil)
+}
+
+// QuickPresetRouterFirewall says "Router · Logs & firewall"
+// in the language the app shows.
+func QuickPresetRouterFirewall() string { return In(i18n.Locale()).QuickPresetRouterFirewall() }
+
+// QuickPresetRouterFirewall says "Router · Logs & firewall"
+// in the language of msgs.
+func (msgs Messages) QuickPresetRouterFirewall() string {
+	return Catalog.Format(msgs.locale, "quickPresetRouterFirewall", nil)
+}
+
+// QuickPresetExtFiles says "Extras · Files"
+// in the language the app shows.
+func QuickPresetExtFiles() string { return In(i18n.Locale()).QuickPresetExtFiles() }
+
+// QuickPresetExtFiles says "Extras · Files"
+// in the language of msgs.
+func (msgs Messages) QuickPresetExtFiles() string {
+	return Catalog.Format(msgs.locale, "quickPresetExtFiles", nil)
+}
+
+// QuickPresetExtNetwork says "Extras · Network tools"
+// in the language the app shows.
+func QuickPresetExtNetwork() string { return In(i18n.Locale()).QuickPresetExtNetwork() }
+
+// QuickPresetExtNetwork says "Extras · Network tools"
+// in the language of msgs.
+func (msgs Messages) QuickPresetExtNetwork() string {
+	return Catalog.Format(msgs.locale, "quickPresetExtNetwork", nil)
+}
+
+// QuickPresetExtProcesses says "Extras · Processes & ports"
+// in the language the app shows.
+func QuickPresetExtProcesses() string { return In(i18n.Locale()).QuickPresetExtProcesses() }
+
+// QuickPresetExtProcesses says "Extras · Processes & ports"
+// in the language of msgs.
+func (msgs Messages) QuickPresetExtProcesses() string {
+	return Catalog.Format(msgs.locale, "quickPresetExtProcesses", nil)
 }
 
 // QuickAll says "All"
@@ -10236,11 +10724,11 @@ func (msgs Messages) QuickDeleteGroupDetail() string {
 	return Catalog.Format(msgs.locale, "quickDeleteGroupDetail", nil)
 }
 
-// QuickNone says "No quick commands yet. New command saves one; a click on it then sends it to the session."
+// QuickNone says "No quick commands yet. New command saves one, or Presets adds the router commands; a click on it then sends it to the…"
 // in the language the app shows.
 func QuickNone() string { return In(i18n.Locale()).QuickNone() }
 
-// QuickNone says "No quick commands yet. New command saves one; a click on it then sends it to the session."
+// QuickNone says "No quick commands yet. New command saves one, or Presets adds the router commands; a click on it then sends it to the…"
 // in the language of msgs.
 func (msgs Messages) QuickNone() string {
 	return Catalog.Format(msgs.locale, "quickNone", nil)
@@ -10304,6 +10792,26 @@ func QuickNamePlaceholder() string { return In(i18n.Locale()).QuickNamePlacehold
 // in the language of msgs.
 func (msgs Messages) QuickNamePlaceholder() string {
 	return Catalog.Format(msgs.locale, "quickNamePlaceholder", nil)
+}
+
+// QuickFieldNote says "Description"
+// in the language the app shows.
+func QuickFieldNote() string { return In(i18n.Locale()).QuickFieldNote() }
+
+// QuickFieldNote says "Description"
+// in the language of msgs.
+func (msgs Messages) QuickFieldNote() string {
+	return Catalog.Format(msgs.locale, "quickFieldNote", nil)
+}
+
+// QuickNotePlaceholder says "Shown when hovering a button; may be empty"
+// in the language the app shows.
+func QuickNotePlaceholder() string { return In(i18n.Locale()).QuickNotePlaceholder() }
+
+// QuickNotePlaceholder says "Shown when hovering a button; may be empty"
+// in the language of msgs.
+func (msgs Messages) QuickNotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "quickNotePlaceholder", nil)
 }
 
 // QuickEnter says "Press Enter after each line"

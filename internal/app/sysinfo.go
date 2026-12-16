@@ -17,20 +17,23 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// sysInfoTimeout is how long the popover waits for the server.
+// sysInfoTimeout is how long the page waits for the server.
 const sysInfoTimeout = 20 * time.Second
 
-// sysInfoPopover is the System info popover below the IP. There is one,
-// for the session shown; each open reads the server again.
-type sysInfoPopover struct {
-	open    bool
-	s       *Session // the session it shows
-	gen     int      // counts the reads; a result of an older one is dropped
+// sysInfoState is the System info tab of the bottom panel: what it read
+// for the session shown, and the read under way.
+type sysInfoState struct {
+	s       *Session    // the session the page read
+	client  *ssh.Client // its connection then, to read again after a reconnect
+	gen     int         // counts the reads; a result of an older one is dropped
 	loading bool
-	info    monitor.SysInfo
-	err     error
-	off     bool // the host allows no exec channel
-	cancel  context.CancelFunc
+	// done is set once a read finished, or when none can start: the page
+	// never starts one by itself until then.
+	done   bool
+	off    bool // the host allows no exec channel
+	info   monitor.SysInfo
+	err    error
+	cancel context.CancelFunc
 }
 
 // execAllowed tells whether the app may open exec channels to h's server
@@ -44,8 +47,8 @@ var errNoClient = errors.New("not connected")
 // sysInfoReader reads a server's system info over client.
 type sysInfoReader func(ctx context.Context, client *ssh.Client) (monitor.SysInfo, error)
 
-// readSysInfo reads what the popover shows, unless App.readSysInfo
-// stands in for it, as in tests.
+// readSysInfo reads what the page shows, unless App.readSysInfo stands in
+// for it, as in tests.
 func readSysInfo(ctx context.Context, client *ssh.Client) (monitor.SysInfo, error) {
 	if client == nil {
 		return monitor.SysInfo{}, errNoClient
@@ -53,13 +56,28 @@ func readSysInfo(ctx context.Context, client *ssh.Client) (monitor.SysInfo, erro
 	return monitor.ReadSysInfo(ctx, client)
 }
 
-// openSysInfo opens the popover for s and starts reading the server on a
-// goroutine, when its host allows it.
+// openSysInfo shows the System info tab of the bottom panel and reads s's
+// server, as a click on the side panel's button does.
 func (a *App) openSysInfo(s *Session) {
-	a.closeSysInfo()
+	if s != nil {
+		a.refreshSysInfo(s)
+	}
+	a.openBottomTab(tabSysInfo)
+}
+
+// refreshSysInfo reads s's server again, dropping the read under way.
+func (a *App) refreshSysInfo(s *Session) {
 	p := &a.sysInfo
-	p.open, p.s = true, s
-	p.info, p.err, p.loading, p.off = monitor.SysInfo{}, nil, false, false
+	if p.cancel != nil {
+		p.cancel()
+		p.cancel = nil
+	}
+	p.gen++
+	p.s, p.client = s, s.client
+	p.info, p.err = monitor.SysInfo{}, nil
+	// done until a read starts below: a server that cannot be read is not
+	// asked again on every frame.
+	p.loading, p.done, p.off = false, true, false
 	if !execAllowed(s.Host) {
 		p.off = true
 		return
@@ -72,7 +90,7 @@ func (a *App) openSysInfo(s *Session) {
 		read = readSysInfo
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sysInfoTimeout)
-	p.loading, p.cancel = true, cancel
+	p.loading, p.done, p.cancel = true, false, cancel
 	gen, client := p.gen, s.client
 	go func() {
 		info, err := read(ctx, client)
@@ -81,81 +99,103 @@ func (a *App) openSysInfo(s *Session) {
 		}
 		cancel()
 		a.post(func() {
-			// Closed, opened again, or showing another session since.
-			if p.gen != gen || p.s != s {
+			// Closed, read again, or another session since.
+			if p.gen != gen {
 				return
 			}
-			p.loading, p.info, p.err, p.cancel = false, info, err, nil
+			p.loading, p.done, p.info, p.err, p.cancel = false, true, info, err, nil
 		})
 	}()
 }
 
-// closeSysInfo closes the popover, dropping the read under way.
+// loadSysInfo reads s's server for the page when the page has not read it
+// yet, or when s connected again since.
+func (a *App) loadSysInfo(s *Session) {
+	p := &a.sysInfo
+	if p.s == s && p.client == s.client && (p.loading || p.done || p.off) {
+		return
+	}
+	a.refreshSysInfo(s)
+}
+
+// closeSysInfo drops what the page shows, and the read under way.
 func (a *App) closeSysInfo() {
 	p := &a.sysInfo
 	if p.cancel != nil {
 		p.cancel()
 		p.cancel = nil
 	}
-	p.open, p.loading, p.s = false, false, nil
+	p.s, p.client = nil, nil
+	p.loading, p.done, p.off = false, false, false
+	p.info, p.err = monitor.SysInfo{}, nil
 	p.gen++
 }
 
-// sysInfoButton is the button under the IP, with its popover; it is
-// disabled while s is nil or not connected.
-func (a *App) sysInfoButton(c *ui.Context, s *Session) {
-	p := &a.sysInfo
-	// Another session shown, or this one closed: the popover was its.
-	if p.open && (s == nil || p.s != s) {
-		a.closeSysInfo()
+// sysInfoPage is the System info tab of the bottom panel: what the
+// session's server is, read when the tab opens and on Refresh.
+func (a *App) sysInfoPage(c *ui.Context) {
+	s := a.connSession()
+	if s == nil || s.isNewTab() {
+		return
 	}
-	enabled := s != nil && s.status == statusConnected
-	b := ui.Button(c, locales.SystemInfo()).FontSize(12).Padding(2, 10).AlignSelf(ui.Start).Disabled(!enabled)
-	if b.Clicked() && enabled {
-		if p.open {
-			a.closeSysInfo()
-		} else {
-			a.openSysInfo(s)
-		}
+	if s.isPlain() {
+		unavailablePage(c, s)
+		return
 	}
-	ui.Popover(c, b, &p.open, func() { a.sysInfoBody(c) })
-	if !p.open && p.s != nil { // dismissed by a press outside or Escape
-		a.closeSysInfo()
-	}
+	a.loadSysInfo(s)
+	ui.Column(c).Fill().Children(func() {
+		a.sysInfoToolbar(c, s)
+		ui.Scroll(c).Fill().Padding(0, 12, 12, 12).Children(func() { a.sysInfoBody(c) })
+	})
 }
 
+// sysInfoToolbar is the line above the page: its name, Copy and Refresh.
+func (a *App) sysInfoToolbar(c *ui.Context, s *Session) {
+	p := &a.sysInfo
+	ready := !p.off && !p.loading && p.done && p.err == nil && p.s == s && s.status == statusConnected
+	ui.Row(c).Padding(4, 8).Gap(8).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
+		ui.Text(c, locales.SystemInfo()).Bold().Shrink(0)
+		ui.Spacer(c)
+		cp := ui.Button(c, "").FontSize(12).Padding(2, 8).Disabled(!ready).Children(func() {
+			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, icons.Get("copy")).FontSize(12)
+				ui.Text(c, locales.Copy()).FontSize(12)
+			})
+		}).Label(locales.Copy())
+		if cp.Clicked() && ready {
+			c.WriteClipboard(sysInfoSummary(p.info))
+		}
+		if widgets.IconButton(c, "refresh-cw", locales.Refresh()).Clicked() {
+			a.refreshSysInfo(s)
+		}
+	})
+}
+
+// sysInfoBody is what the page shows: the rows of what it read, or why it
+// has nothing.
 func (a *App) sysInfoBody(c *ui.Context) {
 	p := &a.sysInfo
-	ui.Column(c).Width(400).Padding(8, 10, 10, 10).Gap(4).Children(func() {
-		ui.Row(c).Gap(6).Margin(0, 0, 4, 0).Children(func() {
-			ui.Text(c, locales.SystemInfo()).Bold().Grow(1)
-			ready := !p.off && !p.loading && p.err == nil && p.s != nil && p.s.status == statusConnected
-			cp := ui.Button(c, "").FontSize(12).Padding(2, 8).Disabled(!ready).Children(func() {
-				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-					ui.Icon(c, icons.Get("copy")).FontSize(12)
-					ui.Text(c, locales.Copy()).FontSize(12)
-				})
-			}).Label(locales.Copy())
-			if cp.Clicked() && ready {
-				c.WriteClipboard(sysInfoSummary(p.info))
+	if p.s == nil || p.s.status != statusConnected {
+		widgets.Muted(c, locales.NotConnected())
+		return
+	}
+	switch {
+	case p.off:
+		widgets.Muted(c, locales.SysInfoOff())
+	case p.loading:
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Padding(8, 0).Children(func() {
+			ui.Spinner(c).Label(locales.ReadingServerInfo())
+			widgets.Muted(c, locales.ReadingServerInfo())
+		})
+	case p.err != nil:
+		ui.Column(c).Gap(8).Children(func() {
+			ui.Text(c, locales.SysInfoFailed(describeSysInfoError(p.err))).TextColor(theme.Danger)
+			if ui.Button(c, locales.Retry()).AlignSelf(ui.Start).Clicked() {
+				a.refreshSysInfo(p.s)
 			}
 		})
-		switch {
-		case p.off:
-			widgets.Muted(c, locales.SysInfoOff())
-		case p.loading:
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Padding(6, 0).Children(func() {
-				ui.Spinner(c).Label(locales.ReadingServerInfo())
-				widgets.Muted(c, locales.ReadingServerInfo())
-			})
-		case p.err != nil:
-			ui.Text(c, locales.SysInfoFailed(describeSysInfoError(p.err))).TextColor(theme.Danger)
-			if p.s != nil && p.s.status == statusConnected && ui.Button(c, locales.Retry()).AlignSelf(ui.Start).Clicked() {
-				a.openSysInfo(p.s)
-			}
-		case p.s == nil || p.s.status != statusConnected:
-			widgets.Muted(c, locales.NotConnected())
-		default:
+	case p.done:
+		ui.Column(c).Gap(8).Children(func() {
 			for i, r := range sysInfoRows(p.info) {
 				ui.Row(c.Key(i)).Gap(10).AlignItems(ui.Start).Children(func() {
 					widgets.Muted(c, r.label).Width(86).Shrink(0)
@@ -166,8 +206,8 @@ func (a *App) sysInfoBody(c *ui.Context) {
 					})
 				})
 			}
-		}
-	})
+		})
+	}
 }
 
 func describeSysInfoError(err error) string {
@@ -182,7 +222,7 @@ func describeSysInfoError(err error) string {
 	return describeError(err)
 }
 
-// sysInfoRow is a line of the popover: a label and one or more values.
+// sysInfoRow is a line of the page: a label and one or more values.
 type sysInfoRow struct {
 	label  string
 	values []string
@@ -248,8 +288,8 @@ func sysInfoRows(info monitor.SysInfo) []sysInfoRow {
 	}
 }
 
-// sysInfoSummary is what Copy puts on the clipboard: the popover's rows
-// as plain text, a list's items on lines of their own.
+// sysInfoSummary is what Copy puts on the clipboard: the page's rows as
+// plain text, a list's items on lines of their own.
 func sysInfoSummary(info monitor.SysInfo) string {
 	var b strings.Builder
 	for _, r := range sysInfoRows(info) {

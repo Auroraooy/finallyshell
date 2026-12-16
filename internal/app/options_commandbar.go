@@ -40,6 +40,7 @@ func (a *App) commandBarPage(c *ui.Context) {
 			label, note string
 			off         *bool
 		}{
+			{locales.OptionCmdBarAutoComplete(), locales.OptionCmdBarAutoCompleteNote(), &a.settings.NoCommandBarAutoComplete},
 			{locales.OptionCmdBarPaths(), locales.OptionCmdBarPathsNote(), &a.settings.NoCommandBarPaths},
 			{locales.OptionCmdBarHistory(), locales.OptionCmdBarHistoryNote(), &a.settings.NoCommandBarHistory},
 			{locales.OptionCmdBarCommands(), locales.OptionCmdBarCommandsNote(), &a.settings.NoCommandBarCommands},

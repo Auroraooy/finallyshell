@@ -120,6 +120,12 @@ func (s *Session) label() string {
 // credential store when the app has not read it yet. A password the
 // server refuses opens the prompt (loginFailed).
 func (a *App) connect(s *Session, secret string) {
+	// A Telnet host and a serial port have no server to log in to: they
+	// dial, and a terminal of their own follows (plain.go).
+	if s.Host != nil && !s.Host.IsSSH() {
+		a.connectPlain(s)
+		return
+	}
 	if s.cancel != nil {
 		s.cancel()
 	}
@@ -319,7 +325,8 @@ type shellSpec struct {
 	enc   config.Encoding
 	bs    config.BackspaceKey
 	del   config.DeleteKey
-	exec  bool // the host allows exec channels: the monitor, the shell's follower
+	exec  bool   // the host allows exec channels: the monitor, the shell's follower
+	dlDir string // where the files of the shell's transfers go
 }
 
 // shellSpec is the spec of h's shells as the settings have it now.
@@ -332,6 +339,7 @@ func (a *App) shellSpec(h *config.Host) shellSpec {
 		bs:    bs,
 		del:   del,
 		exec:  execAllowed(h),
+		dlDir: a.downloadDir(),
 	}
 }
 
@@ -344,7 +352,7 @@ func (a *App) openPaneShell(ctx context.Context, s *Session, p *pane, client *ss
 		return nil, nil, &stepError{"shell", err}
 	}
 	topts := spec.topts
-	conn := newPaneConn(termenc.Wrap(shell, spec.enc))
+	conn := newPaneConn(a.zmodemConn(s, termenc.Wrap(shell, spec.enc), spec.dlDir))
 	topts.Conn = conn
 	keys := keySequences(spec.bs, spec.del, func() *terminal.Terminal { return p.term })
 	topts.OnKey = func(mods ui.Modifiers, key ui.Key) bool {

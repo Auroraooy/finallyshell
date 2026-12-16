@@ -13,6 +13,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// tabNames are the labels of the session tabs in the strip at the top of
+// the window.
+func tabNames(tt *ui.Tester) []string {
+	var out []string
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleListItem && n.Bounds.Y < sessionTabStripHeight && n.Bounds.W > 0 {
+			out = append(out, n.Name)
+		}
+	}
+	return out
+}
+
 // selectedIn is the row selected in the main window w, nil for none.
 func selectedIn(w *mainWin) *Session {
 	if w.active >= 0 && w.active < len(w.sessions) {
@@ -57,7 +69,7 @@ func TestMoveSessionToWindows(t *testing.T) {
 	// window" while there is no other window.
 	a.NewTab()
 	tt.Frame()
-	tt.RightClickAt(rowCenter(t, tt, locales.NotConnected()))
+	tt.RightClickAt(rowCenter(t, tt, locales.NewTab()))
 	if menu := tt.Menu(); slices.Contains(menu, locales.MoveToNewWindow()) {
 		t.Errorf("a new tab's menu %q", menu)
 	}
@@ -100,8 +112,9 @@ func TestMoveSessionToWindows(t *testing.T) {
 	}
 	two := p.show(t, second.kind)
 	two.Frame()
-	if !two.HasText("web-1") || two.HasText("db-1") || !two.HasText(locales.SessionsTitle(1)) {
-		t.Errorf("second window's texts %q", two.Texts())
+	tabs := tabNames(two)
+	if !slices.Contains(tabs, "web-1") || slices.Contains(tabs, "db-1") || two.HasText(locales.SessionsTitle(1)) {
+		t.Errorf("second window's tabs %q; texts %q", tabs, two.Texts())
 	}
 	if web.panes.refocus {
 		t.Error("the moved terminal did not take the keyboard")
@@ -150,8 +163,8 @@ func TestMoveSessionToWindows(t *testing.T) {
 		t.Error("the session did not stay connected")
 	}
 	tt.Frame()
-	if !tt.HasText(locales.SessionsTitle(2)) {
-		t.Errorf("texts %q", tt.Texts())
+	if tt.HasText(locales.SessionsTitle(2)) {
+		t.Errorf("sessions page still shown; texts %q", tt.Texts())
 	}
 }
 
@@ -339,7 +352,7 @@ func TestOpenInNewWindow(t *testing.T) {
 			if len(first.sessions) != 1 || !selectedIn(first).isNewTab() || first.left.page != leftConnections {
 				t.Errorf("first window: rows %q, page %d", rowsOf(first), first.left.page)
 			}
-			if second.left.page != leftSessions {
+			if second.left.page != leftConnections {
 				t.Errorf("the new window shows page %d", second.left.page)
 			}
 			two := p.show(t, second.kind)
@@ -399,12 +412,12 @@ func TestSessionWindowScreenshots(t *testing.T) {
 			two := p.show(t, second.kind)
 			two.Frame()
 			tt.Frame()
-			for _, want := range []string{"db-1", "staging", locales.SessionsTitle(2)} {
+			for _, want := range []string{"db-1", "staging"} {
 				if !tt.HasText(want) {
 					t.Errorf("first window: no %q", want)
 				}
 			}
-			for _, want := range []string{"web-1", "docker-compose.yml", locales.SessionsTitle(1)} {
+			for _, want := range []string{"web-1", "docker-compose.yml"} {
 				if !two.HasText(want) {
 					t.Errorf("second window: no %q", want)
 				}

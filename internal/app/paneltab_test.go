@@ -158,8 +158,8 @@ func TestPanelWindow(t *testing.T) {
 	inList := func(name string) ui.Rect {
 		t.Helper()
 		r, ok := tt.Find(name)
-		if !ok || r.X > a.sideWidth || r.X < panelIndent {
-			t.Errorf("%s at %+v, not in the list", name, r)
+		if !ok || r.X <= a.sideWidth || r.Y >= sessionTabStripHeight {
+			t.Errorf("%s at %+v, not in the session tab strip", name, r)
 		}
 		return r
 	}
@@ -192,7 +192,7 @@ func TestPanelWindow(t *testing.T) {
 		}
 	}
 	inList("Processes")
-	if !tt.HasText("Sessions (2)") || a.sessionCount() != 2 || a.liveSessions() != 2 {
+	if tt.HasText("Sessions (2)") || a.sessionCount() != 2 || a.liveSessions() != 2 {
 		t.Errorf("count %d, live %d; texts %q", a.sessionCount(), a.liveSessions(), tt.Texts())
 	}
 	saveShot(t, tt, "panel-window-main-en.png")

@@ -4,8 +4,10 @@ package monitor
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -57,7 +59,10 @@ type Disk struct {
 const sep = "---FINALLYSHELL---"
 
 // statsScript reads everything in one round trip. It needs only /proc,
-// df and ps, as on any Linux server.
+// df and ps, as on any Linux server. BusyBox's ps, as on a router or an
+// appliance, has neither -e, pcpu nor --sort, and some builds, as on
+// OpenWrt, have no -o either: the last resort reads /proc itself, the
+// pages of each process and its name, as BusyBox's ps cannot say.
 const statsScript = `export LC_ALL=C
 cat /proc/uptime; echo ` + sep + `
 cat /proc/loadavg; echo ` + sep + `
@@ -65,7 +70,30 @@ head -1 /proc/stat; echo ` + sep + `
 grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo; echo ` + sep + `
 cat /proc/net/dev; echo ` + sep + `
 df -kP -x tmpfs -x devtmpfs -x overlay -x squashfs 2>/dev/null || df -kP; echo ` + sep + `
-ps -eo rss=,pcpu=,comm= --sort=-rss 2>/dev/null | head -5
+p=$(ps -eo rss=,pcpu=,comm= --sort=-rss 2>/dev/null | head -40)
+[ -n "$p" ] || p=$(ps -o rss=,comm= 2>/dev/null | head -40)
+if [ -n "$p" ]; then
+	echo "$p"
+else
+	pg=4
+	if [ -r /proc/self/statm ] && [ -r /proc/self/status ]; then
+		read -r _ res _ < /proc/self/statm
+		while read -r k v u; do [ "$k" = "VmRSS:" ] && kb=$v; done < /proc/self/status
+		if [ -n "$res" ] && [ "$res" -gt 0 ] 2>/dev/null && [ -n "$kb" ]; then
+			pg=$(( (kb + res / 2) / res ))
+		fi
+	fi
+	[ "$pg" -gt 0 ] 2>/dev/null || pg=4
+	for d in /proc/[0-9]*; do
+		[ -r "$d/statm" ] || continue
+		read -r _ r _ < "$d/statm" || continue
+		[ -n "$r" ] || continue
+		n="?"
+		read -r n < "$d/comm" || n="?"
+		[ -n "$n" ] || n="?"
+		echo "$((r * pg)) $n"
+	done | sort -rn | head -5
+fi
 `
 
 // scriptTimeout is how long a read of the stats waits for the server:
@@ -271,17 +299,30 @@ func parseDisks(s string) []Disk {
 	return disks
 }
 
+// parseProcs reads the rows of the stats script's ps: the rss, the pcpu
+// and the name where ps has them, the rss and the name where BusyBox's ps
+// has no pcpu. It returns the 5 using the most memory, in that order.
 func parseProcs(s string) []Proc {
 	var procs []Proc
 	sc := bufio.NewScanner(strings.NewReader(s))
 	for sc.Scan() {
 		f := strings.Fields(sc.Text())
-		if len(f) < 3 {
+		if len(f) < 2 {
 			continue
 		}
-		rss, _ := strconv.ParseUint(f[0], 10, 64)
-		cpu, _ := strconv.ParseFloat(f[1], 64)
-		procs = append(procs, Proc{RSS: rss * 1024, CPU: cpu, Name: strings.Join(f[2:], " ")})
+		rss, err := strconv.ParseUint(f[0], 10, 64)
+		if err != nil {
+			continue
+		}
+		cpu, name := 0.0, f[1:]
+		if v, err := strconv.ParseFloat(f[1], 64); err == nil && len(f) >= 3 {
+			cpu, name = v, f[2:]
+		}
+		procs = append(procs, Proc{RSS: rss * 1024, CPU: cpu, Name: strings.Join(name, " ")})
+	}
+	slices.SortStableFunc(procs, func(a, b Proc) int { return cmp.Compare(b.RSS, a.RSS) })
+	if len(procs) > 5 {
+		procs = procs[:5]
 	}
 	return procs
 }

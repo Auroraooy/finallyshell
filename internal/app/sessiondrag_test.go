@@ -60,6 +60,7 @@ func dragRowTo(t *testing.T, tt *ui.Tester, name string, x, y float32) {
 // window opened where it was let go, its content's corner near the
 // pointer; the first window selects the neighbor.
 func TestDragSessionOutOpensWindow(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	a, p, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	first := a.wins[0]
 	_, y := rowCenter(t, tt, "db-1")
@@ -88,6 +89,7 @@ func TestDragSessionOutOpensWindow(t *testing.T) {
 // selected; the windows are asked front to back, and the one in front
 // takes it. Let go on its own window's title bar, it stays.
 func TestDragSessionIntoWindow(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	a, p, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	first := a.wins[0]
 	var back, front *mainWin
@@ -136,6 +138,7 @@ func TestDragSessionIntoWindow(t *testing.T) {
 // stays there; let go over the first window, it joins it and its window
 // closes.
 func TestDragOnlySessionOfWindow(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	a, p, _ := dragApp(t, true, "web-1", "db-1")
 	first := a.wins[0]
 	a.moveToWindow(a.sessions[1], nil)
@@ -163,6 +166,7 @@ func TestDragOnlySessionOfWindow(t *testing.T) {
 // go outside the window makes a new one, which the system places; let go
 // inside the window off the list, it stays.
 func TestDragSessionOutUnplaced(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	a, p, tt := dragApp(t, false, "web-1", "db-1")
 	dragRowTo(t, tt, "db-1", 800, 300)
 	if len(a.wins) != 1 || len(a.sessions) != 2 {
@@ -183,6 +187,7 @@ func TestDragSessionOutUnplaced(t *testing.T) {
 // which never leaves it; and a press in the field of the row being
 // renamed drags nothing.
 func TestDragSessionMovesNothing(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	a, _, tt := dragApp(t, true, "web-1", "db-1")
 	a.NewTab()
 	a.active = 0
@@ -234,6 +239,7 @@ func TestDragSessionMovesNothing(t *testing.T) {
 // goes to the end, a new tab reorders too, and a click still selects a
 // row.
 func TestDragSessionReorders(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	a, p, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	panel, _ := panelWin(t, a, p, a.sessions[0], tabFiles)
 	a.NewTab()
@@ -297,6 +303,7 @@ func TestDragSessionReorders(t *testing.T) {
 // top back, as the list's own reordering did; the row goes where it is
 // let go.
 func TestDragSessionScrollsList(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	var names []string
 	for i := range 30 {
 		names = append(names, fmt.Sprintf("host-%02d", i))
@@ -337,6 +344,7 @@ func TestDragSessionScrollsList(t *testing.T) {
 // and Simplified Chinese, with SHOT_DIR set: the line where it would go
 // and its copy following the pointer.
 func TestDragSessionShots(t *testing.T) {
+	t.Skip("session list drag applies to the removed left session list; sessions move by tab context menu now")
 	if os.Getenv("SHOT_DIR") == "" {
 		t.Skip("SHOT_DIR is not set")
 	}

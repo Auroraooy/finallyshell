@@ -52,12 +52,10 @@ type leftPanel struct {
 // connIndent is how far each level of the tree is indented, in DIPs.
 const connIndent = 14
 
-// restoreLeftPanel shows the page and opens the folders the settings
-// keep: every folder before the user opened or closed any.
+// restoreLeftPanel shows the left panel and opens the folders the
+// settings keep: every folder before the user opened or closed any.
 func (a *App) restoreLeftPanel() {
-	if a.settings.LeftPanelPage == config.LeftPanelConnections {
-		a.left.page = leftConnections
-	}
+	a.left.page = leftConnections
 	open := &a.connTree.tree.Open
 	if ids := a.settings.ConnectionTreeExpanded; ids != nil {
 		for _, id := range *ids {
@@ -99,31 +97,15 @@ func (a *App) keepFoldersOpen() {
 	a.saveSettings(a.settings)
 }
 
-// setLeftPage shows page in the left panel, and keeps the choice.
+// setLeftPage keeps the Connections page shown, as the left panel has no
+// other page.
 func (a *App) setLeftPage(page int) {
-	if page == a.left.page {
-		return
-	}
-	a.left.page = page
-	a.settings.LeftPanelPage = ""
-	if page == leftConnections {
-		a.settings.LeftPanelPage = config.LeftPanelConnections
-		a.endRename(false) // its field is in a row no longer shown
-	}
-	a.saveSettings(a.settings)
+	a.left.page = leftConnections
 }
 
-// switchLeftPanel is the shortcut's: the Connections page with the
-// keyboard in its search, or back to the sessions, with the keyboard in
-// the terminal.
+// switchLeftPanel is the shortcut's: it puts the keyboard in the
+// Connections page's search, showing the panel if full screen hid it.
 func (a *App) switchLeftPanel() {
-	if a.left.page == leftConnections {
-		a.setLeftPage(leftSessions)
-		if s := a.current(); s != nil && s.term() != nil {
-			s.bar.toTerm = true
-		}
-		return
-	}
 	if a.fullScreen.on {
 		a.setFullScreen(false) // to show it
 	}
@@ -131,31 +113,24 @@ func (a *App) switchLeftPanel() {
 	a.left.focusSearch = true
 }
 
-// leftPanelHeader is the switch between the pages, and the buttons: the
-// options, then the connection manager and a new tab, or a new connection
-// on the Connections page.
+// leftPanelHeader is the Connections title with the connection manager
+// right after it, and the options and new connection at the end.
 func (a *App) leftPanelHeader(c *ui.Context) {
 	ui.Row(c).Padding(6, 6, 6, 8).Gap(2).AlignItems(ui.Center).Children(func() {
-		page := a.left.page
-		if leftPageSwitch(c, &page, locales.SessionsTitle(a.sessionCount()), locales.ConnectionsPage()).Changed() {
-			a.setLeftPage(page)
-		}
+		ui.Box(c).Padding(theme.Space(1), theme.Space(2)).Radius(theme.Radius).
+			Background(theme.Surface).Border(1, theme.Border).Children(func() {
+			ui.Text(c, locales.ConnectionsPage()).FontSize(12).TextColor(theme.Text)
+		})
 		ui.Spacer(c)
-		if headerButton(c, "settings", locales.Options()).Clicked() {
-			a.openOptions()
-		}
-		if a.left.page == leftConnections {
-			if headerButton(c, "plus", locales.NewConnection()).Clicked() {
-				m := &a.connTree
-				a.newConnectionIn(m, a.treeTarget(m))
-			}
-			return
-		}
 		if headerButton(c, "server", locales.ConnectionManager()).Clicked() {
 			a.showManager(false) // alone, as the start page's button opens it
 		}
-		if headerButton(c, "plus", locales.NewTab()).Clicked() {
-			a.NewTab()
+		if headerButton(c, "settings", locales.Options()).Clicked() {
+			a.openOptions()
+		}
+		if headerButton(c, "plus", locales.NewConnection()).Clicked() {
+			m := &a.connTree
+			a.newConnectionIn(m, a.treeTarget(m))
 		}
 	})
 }
@@ -165,32 +140,6 @@ func (a *App) leftPanelHeader(c *ui.Context) {
 // labels beside three of them in a sidebar of the default width.
 func headerButton(c *ui.Context, icon, label string) ui.Element {
 	return widgets.IconButton(c, icon, label).Width(20)
-}
-
-// leftPageSwitch is the switch between the pages, a segmented control
-// with the theme's look in small text, whose segments shrink, cutting
-// their labels short, in a sidebar too narrow for them and the buttons.
-func leftPageSwitch(c *ui.Context, page *int, labels ...string) ui.Element {
-	parts := ui.SegmentedBase(c, page, len(labels))
-	track := parts.Track.Label(locales.LeftPanelPages()).MinWidth(0).Shrink(1).
-		AlignItems(ui.Stretch).Padding(theme.Space(0.5)).Gap(theme.Space(0.5)).
-		Radius(theme.Radius).Background(theme.Surface).Border(1, theme.Border)
-	track.Children(func() {
-		for i, label := range labels {
-			s := parts.Segment(i).MinWidth(0).Shrink(1).Padding(theme.Space(1), theme.Space(2)).
-				Radius(max(theme.Radius-theme.Space(0.5), 0)).TextColor(theme.Text)
-			switch {
-			case i == *page && theme.Dark:
-				s.Background(theme.SurfacePressed).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.12))
-			case i == *page:
-				s.Background(theme.Background).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.12))
-			case s.Hovered():
-				s.Background(theme.SurfaceHover)
-			}
-			s.Children(func() { ui.Text(c, label).FontSize(12).SingleLine().MinWidth(0) })
-		}
-	})
-	return track
 }
 
 // connectionPage is the Connections page: the search over the tree.

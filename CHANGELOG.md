@@ -2,6 +2,34 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.5.15
+
+### English
+
+- Connect with Telnet and serial ports as well as SSH: the connection editor has the protocol, serial port, baud rate and data format fields, and sessions work in the terminal with the command bar and panels.
+- Transfer files with ZMODEM: run `rz` or `sz` in a session and the file picker or download folder handles the transfer with progress in the Transfers panel.
+- Sessions are listed in tabs along the top of the terminal, as in FinalShell: click a tab to switch, double-click a disconnected tab to reconnect, press F2 on the active tab to rename it, and use its menu to move it to another window or close it. The top tab strip's blank area has Close all and the Layout menu; panel windows also have a tab.
+- The left panel now shows only the Connections page: search, folders and saved hosts. The connection manager button sits with Options and New connection at the right of the header.
+- The command bar's Send, Paste and send, History and Split actions are icon buttons; Paste and send reads the clipboard and sends it at once, replacing the current input.
+- The command bar offers command completion: type a command or part of one to see matching commands, subcommands and options, with descriptions; automatic completion is on by default and can be turned off in Options › Command bar.
+- The Commands panel has built-in router and OpenWrt command presets, split into opkg and apk groups (apk for OpenWrt 25.12 and later); each group has a checkbox and can be hidden, and hovering a command shows its explanation.
+- The server monitor's CPU, memory and command table now populates correctly, memory shows its usage percentage, and System info opens in the bottom panel instead of a popup. Load and uptime share a row, with load on the left and uptime on the right; the old System info button was removed.
+- Importing a key file defaults its name to the name of the folder that contains it.
+- The monitor supports showing memory usage as a percentage and the command table lists processes with memory share and CPU usage; the interface strings are available in English and Simplified Chinese.
+
+### 简体中文
+
+- 除了 SSH，也可以创建 Telnet 和串口连接：连接编辑器可选择协议、串口、波特率和数据格式，会话支持终端、命令栏和底部面板。
+- 支持 ZMODEM 文件传输：在会话里运行 `rz` 或 `sz`，会通过文件选择框或下载目录完成传输，并在“传输”面板显示进度。
+- 会话标签移到终端上方，和 FinalShell 一样：点击标签切换会话，双击未连接标签重连，在选中的标签上按 F2 重命名，右键可移动窗口或关闭。顶部标签栏空白处的右键菜单有“关闭全部”和“布局”，面板窗口也有自己的标签。
+- 左侧面板只保留“连接”页，显示搜索、文件夹和已保存的主机；连接管理器按钮和“选项”“新建连接”一起放在标题栏右侧。
+- 命令栏的发送、粘贴并发送、历史、分屏改为图标按钮；粘贴并发送会读取剪贴板并立即发送，替换当前输入内容。
+- 命令栏支持命令补全：输入命令或命令的一部分会提示匹配的命令、子命令和选项及说明；默认自动弹出补全，可在“选项 › 命令栏”中关闭。
+- 命令面板内置路由器和 OpenWrt 命令预设，按 opkg 和 apk 分组（apk 用于 OpenWrt 25.12 及以后）；每组带勾选框，可取消勾选隐藏分组，鼠标悬停命令会显示功能说明。
+- 服务器监控的 CPU、内存、命令表格现在正常显示数据，内存显示占用百分比，“系统信息”改为在右下方信息框中打开而不是弹窗；负载和运行时间同一行，负载靠左、运行时间靠右，旧的“系统信息”按钮已移除。
+- 导入密钥文件时，默认名称使用所在文件夹的名字。
+- 监控面板显示内存占用百分比，命令列表显示进程内存占比和 CPU 占用；相关界面文案同时支持英文和简体中文。
+
 ## 0.5.0
 
 ### English

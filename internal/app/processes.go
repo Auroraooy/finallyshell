@@ -165,6 +165,7 @@ func procColumns() []ui.TableColumn {
 		{ID: "pid", Title: locales.ColPID(), Width: 72, Align: ui.End, Sortable: true},
 		{ID: "user", Title: locales.ColProcUser(), Width: 96, Sortable: true},
 		{ID: "mem", Title: locales.ColProcMemory(), Width: 84, Align: ui.End, Sortable: true},
+		{ID: "memp", Title: locales.MemShare(), Width: 64, Align: ui.End, Sortable: true},
 		{ID: "cpu", Title: locales.ColProcCPU(), Width: 70, Align: ui.End, Sortable: true},
 		{ID: "name", Title: locales.ColProcName(), Width: 140, Sortable: true},
 		{ID: "args", Title: locales.ColProcCommand(), MinWidth: 220, Sortable: true},
@@ -188,7 +189,7 @@ func filterProcs(list []monitor.Process, query string, by ui.SortOrder) []monito
 		switch by.Column {
 		case "user":
 			r = cmp.Compare(x.User, y.User)
-		case "mem":
+		case "mem", "memp":
 			r = cmp.Compare(x.RSS, y.RSS)
 		case "cpu":
 			r = cmp.Compare(x.CPU, y.CPU)
@@ -234,8 +235,8 @@ func (a *App) processPanel(c *ui.Context) {
 	if s == nil || s.isNewTab() {
 		return
 	}
-	if s.isLocal() {
-		localUnavailable(c)
+	if s.isPlain() {
+		unavailablePage(c, s)
 		return
 	}
 	ps := &s.procs
@@ -316,12 +317,14 @@ func (a *App) procList(c *ui.Context, s *Session) {
 		case 2:
 			ui.Text(c, formatSize(int64(p.RSS))).SingleLine()
 		case 3:
-			ui.Text(c, fmt.Sprintf("%.1f", p.CPU)).SingleLine()
+			ui.Text(c, memShare(p.RSS, s.stats.MemTotal)).SingleLine()
 		case 4:
-			ui.Text(c, p.Name).SingleLine()
+			ui.Text(c, fmt.Sprintf("%.1f", p.CPU)).SingleLine()
 		case 5:
-			ui.Text(c, p.Args).SingleLine().Tooltip(p.Args)
+			ui.Text(c, p.Name).SingleLine()
 		case 6:
+			ui.Text(c, p.Args).SingleLine().Tooltip(p.Args)
+		case 7:
 			ui.Text(c, orDash(p.Path)).SingleLine()
 		}
 	}).Grow(1).Label(locales.TabProcesses())

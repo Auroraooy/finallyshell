@@ -135,12 +135,8 @@ func TestArrangementPanelAndCloseAll(t *testing.T) {
 			tt.Frame()
 			checkMainShows(t, a, tt, na.l)
 
-			// The session list's other page, and back, where it is; its
-			// header's buttons with it.
-			if err := tt.Click(locales.ConnectionsPage()); err != nil {
-				t.Fatal(err)
-			}
-			tt.Frame()
+			// The connections page stays where it is, with the buttons of its
+			// header.
 			if a.left.page != leftConnections {
 				t.Fatal("not on the connections page")
 			}
@@ -149,13 +145,6 @@ func TestArrangementPanelAndCloseAll(t *testing.T) {
 			}
 			if r, ok := tt.Access(locales.NewConnection()); !ok || a.layoutNow(winW, winH).leftW < r.Bounds.X && column(na.l[blockSessions]) == -1 {
 				t.Errorf("New connection %+v", r)
-			}
-			if err := tt.Click(locales.SessionsTitle(a.sessionCount())); err != nil {
-				t.Fatal(err)
-			}
-			tt.Frame()
-			if a.left.page != leftSessions {
-				t.Fatal("not back on the sessions page")
 			}
 
 			// Full screen shows the terminal alone, and the layout after.

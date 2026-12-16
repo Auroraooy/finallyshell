@@ -1,0 +1,1282 @@
+{
+  "opkg": {
+    "desc": "OpenWrt 软件包管理",
+    "opts": [
+      {"name": "--force-overwrite", "desc": "覆盖已存在的文件"},
+      {"name": "--force-depends", "desc": "忽略依赖问题"},
+      {"name": "--force-removal-of-dependent-packages", "desc": "同时移除依赖它的软件包"},
+      {"name": "--noaction", "desc": "只测试，不实际执行"},
+      {"name": "--offline", "desc": "离线模式"},
+      {"name": "--dest", "desc": "指定安装目标目录"},
+      {"name": "--tmp-dir", "desc": "指定临时目录"},
+      {"name": "--verbosity", "desc": "设置日志级别"}
+    ],
+    "subs": {
+      "list": {"desc": "列出软件包"},
+      "list-installed": {"desc": "列出已安装的软件包"},
+      "list-upgradable": {"desc": "列出可升级的软件包"},
+      "list-changed": {"desc": "列出与安装清单不一致的软件包"},
+      "list-all": {"desc": "列出所有可用软件包"},
+      "update": {"desc": "更新软件包索引"},
+      "upgrade": {"desc": "升级已安装的软件包"},
+      "install": {"desc": "安装软件包"},
+      "remove": {"desc": "卸载软件包"},
+      "purge": {"desc": "卸载软件包及其配置文件"},
+      "info": {"desc": "显示软件包信息"},
+      "whatdepends": {"desc": "列出依赖该软件包的项目"},
+      "depends": {"desc": "列出软件包的依赖"},
+      "files": {"desc": "列出软件包里的文件"},
+      "search": {"desc": "搜索软件包"},
+      "download": {"desc": "下载软件包"},
+      "compare-versions": {"desc": "比较版本号"},
+      "print-architecture": {"desc": "显示软件包架构"},
+      "flag": {"desc": "显示或设置软件包标记"},
+      "status": {"desc": "显示软件包状态"},
+      "clean": {"desc": "清除下载缓存"}
+    }
+  },
+  "uci": {
+    "desc": "OpenWrt 统一配置",
+    "opts": [
+      {"name": "-c", "desc": "指定配置目录"},
+      {"name": "-d", "desc": "设置保存点"},
+      {"name": "-f", "desc": "指定配置文件"},
+      {"name": "-q", "desc": "安静模式"},
+      {"name": "-t", "desc": "事务模式"},
+      {"name": "-X", "desc": "显示错误位置"}
+    ],
+    "subs": {
+      "get": {"desc": "读取配置项"},
+      "set": {"desc": "设置配置项"},
+      "add": {"desc": "添加配置段"},
+      "add_list": {"desc": "向列表项追加值"},
+      "del_list": {"desc": "从列表项删除值"},
+      "show": {"desc": "显示配置"},
+      "export": {"desc": "导出配置"},
+      "commit": {"desc": "提交配置修改"},
+      "changes": {"desc": "列出未提交的修改"},
+      "revert": {"desc": "回滚未提交的修改"},
+      "delete": {"desc": "删除配置段或选项"},
+      "rename": {"desc": "重命名配置段或选项"},
+      "import": {"desc": "导入配置"},
+      "batch": {"desc": "批量执行命令"}
+    }
+  },
+  "ubus": {
+    "desc": "OpenWrt 消息总线",
+    "subs": {
+      "list": {"desc": "列出对象"},
+      "call": {"desc": "调用对象的方法"},
+      "listen": {"desc": "监听事件"},
+      "send": {"desc": "发送事件"},
+      "wait_for": {"desc": "等待对象出现"},
+      "watch": {"desc": "监视对象的出现和消失"}
+    }
+  },
+  "iwinfo": {
+    "desc": "无线网络信息",
+    "subs": {
+      "info": {"desc": "显示无线接口信息"},
+      "scan": {"desc": "扫描附近的无线网络"},
+      "freqlist": {"desc": "列出支持的频率"},
+      "txpowerlist": {"desc": "列出发射功率"},
+      "countrylist": {"desc": "列出支持的国家码"},
+      "phyname": {"desc": "列出物理无线设备"}
+    }
+  },
+  "fw4": {
+    "desc": "OpenWrt 防火墙（nftables）",
+    "subs": {
+      "print": {"desc": "打印规则"},
+      "reload": {"desc": "重新加载规则"},
+      "restart": {"desc": "重启防火墙"},
+      "stop": {"desc": "停止防火墙"},
+      "start": {"desc": "启动防火墙"},
+      "flush": {"desc": "清空运行中的规则"},
+      "rules": {"desc": "显示规则集"},
+      "zones": {"desc": "显示区域"},
+      "chains": {"desc": "显示链"},
+      "check": {"desc": "检查配置文件"}
+    }
+  },
+  "apk": {
+    "desc": "apk 软件包管理（OpenWrt 25.12+）",
+    "opts": [
+      {"name": "--allow-untrusted", "desc": "允许安装未签名的软件包"},
+      {"name": "--no-network", "desc": "不访问网络，只用本地缓存"},
+      {"name": "--no-cache", "desc": "不使用本地缓存"},
+      {"name": "--force-broken-world", "desc": "忽略依赖冲突强制变更"},
+      {"name": "--root", "desc": "指定根目录"},
+      {"name": "--repositories-file", "desc": "指定软件源文件"},
+      {"name": "--keys-dir", "desc": "指定签名密钥目录"},
+      {"name": "--wait", "desc": "等待软件包锁释放"},
+      {"name": "--quiet", "desc": "安静模式"}
+    ],
+    "subs": {
+      "add": {"desc": "安装软件包"},
+      "del": {"desc": "卸载软件包"},
+      "update": {"desc": "更新软件包索引"},
+      "upgrade": {"desc": "升级软件包"},
+      "search": {"desc": "搜索软件包"},
+      "info": {
+        "desc": "显示软件包信息",
+        "opts": [
+          {"name": "-L", "desc": "列出软件包包含的文件"},
+          {"name": "-a", "desc": "显示全部信息"},
+          {"name": "-d", "desc": "只显示软件包描述"},
+          {"name": "-e", "desc": "显示软件包依赖"},
+          {"name": "-W", "desc": "显示软件包主页"}
+        ]
+      },
+      "list": {
+        "desc": "列出软件包",
+        "opts": [
+          {"name": "--installed", "desc": "只显示已安装的软件包"},
+          {"name": "--upgradeable", "desc": "只显示可升级的软件包"},
+          {"name": "--available", "desc": "只显示软件源里可用的软件包"},
+          {"name": "--orphaned", "desc": "只显示没有其他包依赖的软件包"},
+          {"name": "--depends", "desc": "显示软件包的依赖"},
+          {"name": "--provides", "desc": "显示软件包提供的功能"}
+        ]
+      },
+      "policy": {"desc": "显示版本策略"},
+      "fix": {"desc": "修复依赖"},
+      "audit": {"desc": "检查不安全的软件包"},
+      "cache": {"desc": "管理缓存"}
+    }
+  },
+  "wifi": {
+    "desc": "OpenWrt 无线配置",
+    "subs": {
+      "config": {"desc": "显示无线配置"},
+      "reconf": {"desc": "重新加载无线配置"},
+      "down": {"desc": "禁用无线接口"},
+      "up": {"desc": "启用无线接口"},
+      "status": {"desc": "显示无线状态"},
+      "reload": {"desc": "重载无线配置"},
+      "ifname": {"desc": "显示接口名列表"},
+      "list": {"desc": "列出无线设备"}
+    }
+  },
+  "logread": {
+    "desc": "读取系统日志",
+    "opts": [
+      {"name": "-f", "desc": "持续跟踪日志"},
+      {"name": "-l", "desc": "显示进程名"},
+      {"name": "-n", "desc": "显示最后 N 行"},
+      {"name": "-r", "desc": "逆序输出"},
+      {"name": "-F", "desc": "从日志文件读取"},
+      {"name": "-p", "desc": "按日志级别过滤"},
+      {"name": "-Z", "desc": "显示时间戳"}
+    ]
+  },
+  "ip": {
+    "desc": "网络配置",
+    "opts": [
+      {"name": "-4", "desc": "使用 IPv4"},
+      {"name": "-6", "desc": "使用 IPv6"},
+      {"name": "-o", "desc": "单行输出"},
+      {"name": "-j", "desc": "JSON 格式输出"},
+      {"name": "-s", "desc": "显示统计信息"},
+      {"name": "-d", "desc": "显示详细信息"},
+      {"name": "-br", "desc": "简要输出"},
+      {"name": "-c", "desc": "彩色输出"},
+      {"name": "-n", "desc": "指定网络命名空间"}
+    ],
+    "subs": {
+      "addr": {
+        "desc": "管理网络地址",
+        "subs": {
+          "show": {"desc": "显示地址"},
+          "add": {"desc": "添加地址"},
+          "del": {"desc": "删除地址"},
+          "flush": {"desc": "清空地址"},
+          "change": {"desc": "修改地址"},
+          "replace": {"desc": "替换地址"}
+        }
+      },
+      "link": {
+        "desc": "管理网络接口",
+        "subs": {
+          "show": {"desc": "显示接口"},
+          "add": {"desc": "添加接口"},
+          "del": {"desc": "删除接口"},
+          "set": {"desc": "修改接口"},
+          "change": {"desc": "修改接口参数"}
+        }
+      },
+      "route": {
+        "desc": "管理路由表",
+        "subs": {
+          "show": {"desc": "显示路由"},
+          "add": {"desc": "添加路由"},
+          "del": {"desc": "删除路由"},
+          "flush": {"desc": "清空路由"},
+          "get": {"desc": "查询路由"},
+          "replace": {"desc": "替换路由"}
+        }
+      },
+      "neigh": {
+        "desc": "管理邻居表",
+        "subs": {
+          "show": {"desc": "显示邻居"},
+          "add": {"desc": "添加邻居"},
+          "del": {"desc": "删除邻居"},
+          "flush": {"desc": "清空邻居"},
+          "change": {"desc": "修改邻居"},
+          "replace": {"desc": "替换邻居"}
+        }
+      },
+      "rule": {
+        "desc": "管理策略路由规则",
+        "subs": {
+          "show": {"desc": "显示规则"},
+          "add": {"desc": "添加规则"},
+          "del": {"desc": "删除规则"},
+          "flush": {"desc": "清空规则"}
+        }
+      },
+      "tunnel": {"desc": "管理隧道"},
+      "netns": {"desc": "管理网络命名空间"},
+      "maddr": {"desc": "管理多播地址"}
+    }
+  },
+  "iw": {
+    "desc": "无线设备工具",
+    "subs": {
+      "dev": {"desc": "操作无线设备"},
+      "phy": {"desc": "操作物理无线设备"},
+      "reg": {"desc": "显示或设置监管域"},
+      "event": {"desc": "监听无线事件"},
+      "info": {"desc": "显示无线设备信息"}
+    }
+  },
+  "nft": {
+    "desc": "nftables 防火墙",
+    "opts": [
+      {"name": "-a", "desc": "显示规则句柄"},
+      {"name": "-n", "desc": "不解析地址和端口"},
+      {"name": "-e", "desc": "显示扩展信息"},
+      {"name": "-f", "desc": "从文件读取规则"},
+      {"name": "-i", "desc": "交互模式"},
+      {"name": "-I", "desc": "从文件读取并保留状态"},
+      {"name": "-s", "desc": "显示规则集统计"},
+      {"name": "-j", "desc": "JSON 格式输出"}
+    ],
+    "subs": {
+      "list": {"desc": "列出规则"},
+      "add": {"desc": "添加规则或对象"},
+      "insert": {"desc": "在指定位置插入规则"},
+      "delete": {"desc": "删除规则或对象"},
+      "destroy": {"desc": "删除对象，不存在也不报错"},
+      "flush": {"desc": "清空规则"},
+      "table": {"desc": "管理表"},
+      "chain": {"desc": "管理链"},
+      "rule": {"desc": "管理规则"},
+      "set": {"desc": "管理集合"},
+      "map": {"desc": "管理映射"},
+      "monitor": {"desc": "监听事件"},
+      "describe": {"desc": "描述表达式"}
+    }
+  },
+  "iptables": {
+    "desc": "IPv4 防火墙规则",
+    "opts": [
+      {"name": "-t", "desc": "指定表"},
+      {"name": "-n", "desc": "数字输出"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-L", "desc": "列出规则"},
+      {"name": "-S", "desc": "打印规则"},
+      {"name": "-A", "desc": "追加规则"},
+      {"name": "-I", "desc": "插入规则"},
+      {"name": "-D", "desc": "删除规则"},
+      {"name": "-F", "desc": "清空链"},
+      {"name": "-P", "desc": "设置默认策略"},
+      {"name": "-N", "desc": "新建链"},
+      {"name": "-X", "desc": "删除链"},
+      {"name": "-h", "desc": "显示帮助"}
+    ]
+  },
+  "sysctl": {
+    "desc": "查看或修改内核参数",
+    "opts": [
+      {"name": "-a", "desc": "显示全部参数"},
+      {"name": "-n", "desc": "只显示值"},
+      {"name": "-w", "desc": "修改参数"},
+      {"name": "-p", "desc": "从文件加载参数"},
+      {"name": "-e", "desc": "忽略未知参数"},
+      {"name": "-q", "desc": "安静模式"},
+      {"name": "-W", "desc": "临时写入参数"}
+    ]
+  },
+  "ethtool": {
+    "desc": "查看网卡参数",
+    "opts": [
+      {"name": "-i", "desc": "显示驱动信息"},
+      {"name": "-k", "desc": "显示特性开关"},
+      {"name": "-S", "desc": "显示统计信息"},
+      {"name": "-s", "desc": "修改网卡参数"},
+      {"name": "-g", "desc": "显示环形缓冲区"},
+      {"name": "-a", "desc": "显示暂停参数"},
+      {"name": "-c", "desc": "显示合并参数"},
+      {"name": "-p", "desc": "闪烁网卡指示灯"},
+      {"name": "-t", "desc": "运行自检"},
+      {"name": "-P", "desc": "显示永久地址"}
+    ]
+  },
+  "git": {
+    "desc": "分布式版本控制",
+    "opts": [
+      {"name": "--help", "desc": "显示帮助"},
+      {"name": "--version", "desc": "显示版本"},
+      {"name": "-C", "desc": "指定工作目录"},
+      {"name": "-c", "desc": "临时设置配置项"},
+      {"name": "--bare", "desc": "使用裸仓库"},
+      {"name": "--no-pager", "desc": "不分页输出"}
+    ],
+    "subs": {
+      "clone": {
+        "desc": "克隆仓库",
+        "opts": [
+          {"name": "--depth", "desc": "浅克隆的深度"},
+          {"name": "-b", "desc": "指定分支"},
+          {"name": "--single-branch", "desc": "只克隆一个分支"},
+          {"name": "--recursive", "desc": "递归克隆子模块"}
+        ]
+      },
+      "init": {"desc": "初始化仓库"},
+      "add": {"desc": "暂存文件"},
+      "commit": {
+        "desc": "提交更改",
+        "opts": [
+          {"name": "-m", "desc": "提交说明"},
+          {"name": "-a", "desc": "暂存并提交所有修改"},
+          {"name": "--amend", "desc": "修改上一次提交"},
+          {"name": "--no-edit", "desc": "沿用上一次提交说明"}
+        ]
+      },
+      "status": {"desc": "查看工作区状态"},
+      "log": {"desc": "查看提交历史"},
+      "diff": {"desc": "查看差异"},
+      "pull": {
+        "desc": "拉取并合并远端提交",
+        "opts": [
+          {"name": "--rebase", "desc": "以变基方式合并"},
+          {"name": "--ff-only", "desc": "仅允许快进合并"}
+        ]
+      },
+      "push": {
+        "desc": "推送到远端",
+        "opts": [
+          {"name": "-u", "desc": "设置上游分支"},
+          {"name": "-f", "desc": "强制推送"},
+          {"name": "--tags", "desc": "推送标签"}
+        ]
+      },
+      "fetch": {"desc": "获取远端更新"},
+      "branch": {"desc": "管理分支"},
+      "checkout": {
+        "desc": "切换分支或恢复文件",
+        "opts": [
+          {"name": "-b", "desc": "新建并切换分支"},
+          {"name": "-B", "desc": "强制新建并切换分支"}
+        ]
+      },
+      "switch": {"desc": "切换分支"},
+      "restore": {"desc": "恢复工作区文件"},
+      "reset": {"desc": "重置当前分支"},
+      "rebase": {"desc": "变基"},
+      "merge": {"desc": "合并分支"},
+      "stash": {"desc": "暂存未提交的修改"},
+      "tag": {"desc": "管理标签"},
+      "remote": {"desc": "管理远端仓库"},
+      "show": {"desc": "查看对象内容"},
+      "config": {"desc": "读写配置"},
+      "blame": {"desc": "逐行查看修改记录"},
+      "clean": {"desc": "清理未跟踪的文件"},
+      "cherry-pick": {"desc": "拣选提交"},
+      "rev-parse": {"desc": "解析修订版本"},
+      "apply": {"desc": "应用补丁"},
+      "archive": {"desc": "打包文件"},
+      "bisect": {"desc": "二分查找引入问题的提交"},
+      "submodule": {"desc": "管理子模块"},
+      "worktree": {"desc": "管理多个工作树"}
+    }
+  },
+  "systemctl": {
+    "desc": "systemd 服务管理",
+    "opts": [
+      {"name": "--now", "desc": "同时启动或停止"},
+      {"name": "--user", "desc": "用户实例"},
+      {"name": "--system", "desc": "系统实例"},
+      {"name": "--no-pager", "desc": "不分页"},
+      {"name": "--all", "desc": "显示全部"},
+      {"name": "-l", "desc": "不截断输出"},
+      {"name": "-q", "desc": "安静模式"},
+      {"name": "--type", "desc": "按单元类型过滤"},
+      {"name": "--state", "desc": "按状态过滤"}
+    ],
+    "subs": {
+      "start": {"desc": "启动服务"},
+      "stop": {"desc": "停止服务"},
+      "restart": {"desc": "重启服务"},
+      "reload": {"desc": "重载服务配置"},
+      "enable": {"desc": "设为开机启动"},
+      "disable": {"desc": "取消开机启动"},
+      "status": {"desc": "查看服务状态"},
+      "is-active": {"desc": "检查是否正在运行"},
+      "is-enabled": {"desc": "检查是否开机启动"},
+      "list-units": {"desc": "列出活动单元"},
+      "list-unit-files": {"desc": "列出单元文件"},
+      "list-timers": {"desc": "列出定时器"},
+      "cat": {"desc": "查看单元文件"},
+      "show": {"desc": "显示单元属性"},
+      "daemon-reload": {"desc": "重新加载 systemd 配置"},
+      "mask": {"desc": "屏蔽单元"},
+      "unmask": {"desc": "取消屏蔽单元"},
+      "reboot": {"desc": "重启系统"},
+      "poweroff": {"desc": "关机"}
+    }
+  },
+  "docker": {
+    "desc": "容器管理",
+    "opts": [
+      {"name": "--version", "desc": "显示版本"},
+      {"name": "-H", "desc": "指定守护进程地址"},
+      {"name": "-D", "desc": "调试模式"}
+    ],
+    "subs": {
+      "run": {
+        "desc": "运行容器",
+        "opts": [
+          {"name": "-d", "desc": "后台运行"},
+          {"name": "--rm", "desc": "退出后删除容器"},
+          {"name": "-p", "desc": "映射端口"},
+          {"name": "-v", "desc": "挂载卷"},
+          {"name": "--name", "desc": "指定容器名称"},
+          {"name": "-e", "desc": "设置环境变量"},
+          {"name": "-it", "desc": "交互式终端"},
+          {"name": "--network", "desc": "指定网络"},
+          {"name": "--restart", "desc": "重启策略"}
+        ]
+      },
+      "ps": {
+        "desc": "列出容器",
+        "opts": [
+          {"name": "-a", "desc": "显示全部容器"},
+          {"name": "-q", "desc": "只显示容器 ID"},
+          {"name": "--format", "desc": "自定义输出格式"}
+        ]
+      },
+      "images": {"desc": "列出镜像"},
+      "pull": {"desc": "拉取镜像"},
+      "push": {"desc": "推送镜像"},
+      "build": {
+        "desc": "构建镜像",
+        "opts": [
+          {"name": "-t", "desc": "指定镜像标签"},
+          {"name": "-f", "desc": "指定 Dockerfile"},
+          {"name": "--no-cache", "desc": "不使用构建缓存"}
+        ]
+      },
+      "exec": {
+        "desc": "在容器内执行命令",
+        "opts": [
+          {"name": "-it", "desc": "交互式终端"},
+          {"name": "-u", "desc": "指定用户"}
+        ]
+      },
+      "logs": {
+        "desc": "查看容器日志",
+        "opts": [
+          {"name": "-f", "desc": "持续跟踪日志"},
+          {"name": "--tail", "desc": "显示最后 N 行"}
+        ]
+      },
+      "stop": {"desc": "停止容器"},
+      "start": {"desc": "启动容器"},
+      "restart": {"desc": "重启容器"},
+      "rm": {
+        "desc": "删除容器",
+        "opts": [
+          {"name": "-f", "desc": "强制删除"},
+          {"name": "-v", "desc": "同时删除关联卷"}
+        ]
+      },
+      "rmi": {"desc": "删除镜像"},
+      "compose": {
+        "desc": "Docker Compose",
+        "subs": {
+          "up": {"desc": "创建并启动服务"},
+          "down": {"desc": "停止并删除服务"},
+          "ps": {"desc": "列出服务容器"},
+          "logs": {"desc": "查看服务日志"},
+          "pull": {"desc": "拉取服务镜像"},
+          "restart": {"desc": "重启服务"},
+          "build": {"desc": "构建服务镜像"},
+          "config": {"desc": "验证并显示配置"}
+        }
+      },
+      "network": {"desc": "管理网络"},
+      "volume": {"desc": "管理卷"},
+      "inspect": {"desc": "查看详细信息"},
+      "stats": {"desc": "查看资源使用"},
+      "cp": {"desc": "在容器与主机间复制文件"},
+      "login": {"desc": "登录镜像仓库"},
+      "logout": {"desc": "退出镜像仓库"},
+      "tag": {"desc": "给镜像打标签"},
+      "save": {"desc": "导出镜像"},
+      "load": {"desc": "导入镜像"},
+      "version": {"desc": "显示版本"},
+      "info": {"desc": "显示系统信息"}
+    }
+  },
+  "apt": {
+    "desc": "Debian/Ubuntu 软件包管理",
+    "opts": [
+      {"name": "-y", "desc": "自动确认"},
+      {"name": "--no-install-recommends", "desc": "不安装推荐包"},
+      {"name": "-f", "desc": "修复依赖"},
+      {"name": "-q", "desc": "安静模式"}
+    ],
+    "subs": {
+      "update": {"desc": "更新软件包索引"},
+      "upgrade": {"desc": "升级已安装的软件包"},
+      "full-upgrade": {"desc": "升级并处理依赖变化"},
+      "install": {"desc": "安装软件包"},
+      "remove": {"desc": "卸载软件包"},
+      "purge": {"desc": "卸载并删除配置文件"},
+      "autoremove": {"desc": "清理不再需要的依赖"},
+      "search": {"desc": "搜索软件包"},
+      "show": {"desc": "显示软件包信息"},
+      "list": {"desc": "列出软件包"},
+      "policy": {"desc": "显示版本策略"},
+      "clean": {"desc": "清理下载缓存"},
+      "autoclean": {"desc": "清理过期缓存"},
+      "source": {"desc": "下载源码包"},
+      "build-dep": {"desc": "安装构建依赖"},
+      "download": {"desc": "下载软件包"}
+    }
+  },
+  "apt-get": {
+    "desc": "apt 命令行工具",
+    "opts": [
+      {"name": "-y", "desc": "自动确认"},
+      {"name": "--no-install-recommends", "desc": "不安装推荐包"},
+      {"name": "-f", "desc": "修复依赖"},
+      {"name": "--reinstall", "desc": "重新安装"}
+    ],
+    "subs": {
+      "update": {"desc": "更新软件包索引"},
+      "upgrade": {"desc": "升级已安装的软件包"},
+      "dist-upgrade": {"desc": "升级并处理依赖变化"},
+      "install": {"desc": "安装软件包"},
+      "remove": {"desc": "卸载软件包"},
+      "purge": {"desc": "卸载并删除配置文件"},
+      "autoremove": {"desc": "清理不再需要的依赖"},
+      "clean": {"desc": "清理下载缓存"},
+      "autoclean": {"desc": "清理过期缓存"},
+      "source": {"desc": "下载源码包"},
+      "build-dep": {"desc": "安装构建依赖"},
+      "check": {"desc": "检查依赖是否完整"}
+    }
+  },
+  "yum": {
+    "desc": "RHEL/CentOS 软件包管理",
+    "opts": [
+      {"name": "-y", "desc": "自动确认"},
+      {"name": "-q", "desc": "安静模式"},
+      {"name": "--enablerepo", "desc": "启用仓库"},
+      {"name": "--disablerepo", "desc": "禁用仓库"}
+    ],
+    "subs": {
+      "install": {"desc": "安装软件包"},
+      "remove": {"desc": "卸载软件包"},
+      "update": {"desc": "升级软件包"},
+      "upgrade": {"desc": "升级软件包"},
+      "search": {"desc": "搜索软件包"},
+      "info": {"desc": "显示软件包信息"},
+      "list": {"desc": "列出软件包"},
+      "clean": {"desc": "清理缓存"},
+      "makecache": {"desc": "生成缓存"},
+      "history": {"desc": "查看操作历史"},
+      "repos": {"desc": "列出仓库"},
+      "provides": {"desc": "查找文件所属软件包"},
+      "autoremove": {"desc": "移除不再需要的依赖"},
+      "check-update": {"desc": "检查可用的更新"}
+    }
+  },
+  "dnf": {
+    "desc": "Fedora 软件包管理",
+    "opts": [
+      {"name": "-y", "desc": "自动确认"},
+      {"name": "-q", "desc": "安静模式"},
+      {"name": "--enablerepo", "desc": "启用仓库"},
+      {"name": "--disablerepo", "desc": "禁用仓库"}
+    ],
+    "subs": {
+      "install": {"desc": "安装软件包"},
+      "remove": {"desc": "卸载软件包"},
+      "upgrade": {"desc": "升级软件包"},
+      "search": {"desc": "搜索软件包"},
+      "info": {"desc": "显示软件包信息"},
+      "list": {"desc": "列出软件包"},
+      "clean": {"desc": "清理缓存"},
+      "makecache": {"desc": "生成缓存"},
+      "history": {"desc": "查看操作历史"},
+      "repolist": {"desc": "列出仓库"},
+      "provides": {"desc": "查找文件所属软件包"},
+      "autoremove": {"desc": "移除不再需要的依赖"},
+      "check-update": {"desc": "检查可用的更新"}
+    }
+  },
+  "rpm": {
+    "desc": "RPM 软件包管理",
+    "opts": [
+      {"name": "-q", "desc": "查询"},
+      {"name": "-a", "desc": "所有软件包"},
+      {"name": "-i", "desc": "安装软件包"},
+      {"name": "-U", "desc": "升级软件包"},
+      {"name": "-e", "desc": "卸载软件包"},
+      {"name": "-l", "desc": "列出软件包内的文件"},
+      {"name": "-f", "desc": "查找文件所属软件包"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-h", "desc": "显示安装进度"},
+      {"name": "-qa", "desc": "查询所有已安装软件包"},
+      {"name": "-ql", "desc": "列出软件包的文件"},
+      {"name": "-qi", "desc": "显示软件包信息"},
+      {"name": "-qf", "desc": "查询文件所属软件包"},
+      {"name": "-ivh", "desc": "安装并显示进度"},
+      {"name": "-Uvh", "desc": "升级并显示进度"},
+      {"name": "--info", "desc": "显示软件包信息"},
+      {"name": "--list", "desc": "列出软件包内的文件"},
+      {"name": "--query", "desc": "查询软件包"},
+      {"name": "--install", "desc": "安装软件包"},
+      {"name": "--erase", "desc": "卸载软件包"}
+    ]
+  },
+  "ls": {
+    "desc": "列出目录内容",
+    "opts": [
+      {"name": "-l", "desc": "长格式列表"},
+      {"name": "-a", "desc": "显示隐藏文件"},
+      {"name": "-A", "desc": "显示隐藏文件，不含 . 和 .."},
+      {"name": "-h", "desc": "人类可读的大小"},
+      {"name": "-t", "desc": "按修改时间排序"},
+      {"name": "-r", "desc": "反向排序"},
+      {"name": "-S", "desc": "按文件大小排序"},
+      {"name": "-R", "desc": "递归列出子目录"},
+      {"name": "-1", "desc": "每行显示一个文件"},
+      {"name": "-d", "desc": "显示目录本身"},
+      {"name": "-i", "desc": "显示 inode 编号"},
+      {"name": "-n", "desc": "以数字显示 UID 和 GID"},
+      {"name": "-s", "desc": "显示占用的块数"},
+      {"name": "--color", "desc": "彩色输出"},
+      {"name": "--help", "desc": "显示帮助"},
+      {"name": "--version", "desc": "显示版本"}
+    ]
+  },
+  "cp": {
+    "desc": "复制文件",
+    "opts": [
+      {"name": "-r", "desc": "递归复制目录"},
+      {"name": "-R", "desc": "递归复制目录"},
+      {"name": "-a", "desc": "归档复制，保留属性"},
+      {"name": "-i", "desc": "覆盖前询问"},
+      {"name": "-u", "desc": "只复制更新的文件"},
+      {"name": "-v", "desc": "显示复制过程"},
+      {"name": "-p", "desc": "保留文件属性"},
+      {"name": "-f", "desc": "强制覆盖"},
+      {"name": "-n", "desc": "不覆盖已有文件"},
+      {"name": "-t", "desc": "指定目标目录"}
+    ]
+  },
+  "mv": {
+    "desc": "移动或重命名文件",
+    "opts": [
+      {"name": "-i", "desc": "覆盖前询问"},
+      {"name": "-f", "desc": "强制覆盖"},
+      {"name": "-u", "desc": "只移动更新的文件"},
+      {"name": "-v", "desc": "显示移动过程"},
+      {"name": "-n", "desc": "不覆盖已有文件"},
+      {"name": "-t", "desc": "指定目标目录"}
+    ]
+  },
+  "rm": {
+    "desc": "删除文件",
+    "opts": [
+      {"name": "-r", "desc": "递归删除目录"},
+      {"name": "-f", "desc": "强制删除"},
+      {"name": "-i", "desc": "删除前询问"},
+      {"name": "-v", "desc": "显示删除过程"},
+      {"name": "-d", "desc": "删除空目录"},
+      {"name": "--preserve-root", "desc": "保护根目录不被删除"}
+    ]
+  },
+  "mkdir": {
+    "desc": "创建目录",
+    "opts": [
+      {"name": "-p", "desc": "递归创建父目录"},
+      {"name": "-v", "desc": "显示创建过程"},
+      {"name": "-m", "desc": "设置目录权限"}
+    ]
+  },
+  "chmod": {
+    "desc": "修改文件权限",
+    "opts": [
+      {"name": "-R", "desc": "递归修改"},
+      {"name": "-v", "desc": "显示修改过程"},
+      {"name": "-c", "desc": "只显示有修改的"},
+      {"name": "-f", "desc": "忽略错误"},
+      {"name": "--reference", "desc": "参照另一个文件的权限"}
+    ]
+  },
+  "chown": {
+    "desc": "修改文件所有者",
+    "opts": [
+      {"name": "-R", "desc": "递归修改"},
+      {"name": "-v", "desc": "显示修改过程"},
+      {"name": "-c", "desc": "只显示有修改的"},
+      {"name": "-f", "desc": "忽略错误"},
+      {"name": "--reference", "desc": "参照另一个文件的所有者"}
+    ]
+  },
+  "ln": {
+    "desc": "创建链接",
+    "opts": [
+      {"name": "-s", "desc": "创建符号链接"},
+      {"name": "-f", "desc": "强制覆盖"},
+      {"name": "-n", "desc": "把符号链接当普通文件处理"},
+      {"name": "-v", "desc": "显示过程"},
+      {"name": "-r", "desc": "创建相对路径的符号链接"}
+    ]
+  },
+  "grep": {
+    "desc": "搜索文本",
+    "opts": [
+      {"name": "-i", "desc": "忽略大小写"},
+      {"name": "-r", "desc": "递归搜索目录"},
+      {"name": "-n", "desc": "显示行号"},
+      {"name": "-v", "desc": "反向匹配"},
+      {"name": "-E", "desc": "使用扩展正则"},
+      {"name": "-F", "desc": "按固定字符串匹配"},
+      {"name": "-l", "desc": "只显示匹配的文件名"},
+      {"name": "-L", "desc": "只显示不匹配的文件名"},
+      {"name": "-w", "desc": "全词匹配"},
+      {"name": "-x", "desc": "整行匹配"},
+      {"name": "-c", "desc": "统计匹配行数"},
+      {"name": "-o", "desc": "只输出匹配的部分"},
+      {"name": "-A", "desc": "匹配行后显示 N 行"},
+      {"name": "-B", "desc": "匹配行前显示 N 行"},
+      {"name": "-C", "desc": "匹配行前后各显示 N 行"},
+      {"name": "--color", "desc": "彩色高亮匹配"},
+      {"name": "--exclude", "desc": "排除文件"},
+      {"name": "--include", "desc": "只搜索指定的文件"}
+    ]
+  },
+  "tar": {
+    "desc": "打包与解包",
+    "opts": [
+      {"name": "-c", "desc": "创建归档"},
+      {"name": "-x", "desc": "解开归档"},
+      {"name": "-z", "desc": "使用 gzip 压缩"},
+      {"name": "-j", "desc": "使用 bzip2 压缩"},
+      {"name": "-J", "desc": "使用 xz 压缩"},
+      {"name": "-v", "desc": "显示过程"},
+      {"name": "-f", "desc": "指定归档文件"},
+      {"name": "-C", "desc": "切换到指定目录"},
+      {"name": "-t", "desc": "列出归档内容"},
+      {"name": "-p", "desc": "保留文件权限"},
+      {"name": "--exclude", "desc": "排除文件"},
+      {"name": "--strip-components", "desc": "去掉路径开头的层数"}
+    ]
+  },
+  "curl": {
+    "desc": "HTTP 客户端",
+    "opts": [
+      {"name": "-O", "desc": "用远程文件名保存"},
+      {"name": "-o", "desc": "保存到指定文件"},
+      {"name": "-L", "desc": "跟随重定向"},
+      {"name": "-s", "desc": "安静模式"},
+      {"name": "-S", "desc": "出错时显示错误"},
+      {"name": "-f", "desc": "HTTP 出错时失败"},
+      {"name": "-i", "desc": "显示响应头"},
+      {"name": "-I", "desc": "只请求响应头"},
+      {"name": "-X", "desc": "指定请求方法"},
+      {"name": "-H", "desc": "添加请求头"},
+      {"name": "-d", "desc": "发送请求数据"},
+      {"name": "-u", "desc": "用户名和密码"},
+      {"name": "-k", "desc": "忽略证书校验"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "--connect-timeout", "desc": "连接超时秒数"},
+      {"name": "--max-time", "desc": "最大耗时秒数"},
+      {"name": "-A", "desc": "设置用户代理"},
+      {"name": "-b", "desc": "发送 Cookie"},
+      {"name": "-c", "desc": "保存 Cookie"},
+      {"name": "--retry", "desc": "失败重试次数"}
+    ]
+  },
+  "wget": {
+    "desc": "下载文件",
+    "opts": [
+      {"name": "-O", "desc": "保存到指定文件"},
+      {"name": "-c", "desc": "断点续传"},
+      {"name": "-q", "desc": "安静模式"},
+      {"name": "-r", "desc": "递归下载"},
+      {"name": "-np", "desc": "不追溯父目录"},
+      {"name": "-P", "desc": "保存到指定目录"},
+      {"name": "--no-check-certificate", "desc": "忽略证书校验"},
+      {"name": "-t", "desc": "重试次数"},
+      {"name": "-T", "desc": "超时秒数"},
+      {"name": "-b", "desc": "后台下载"}
+    ]
+  },
+  "ssh": {
+    "desc": "SSH 远程登录",
+    "opts": [
+      {"name": "-p", "desc": "指定端口"},
+      {"name": "-i", "desc": "指定私钥文件"},
+      {"name": "-L", "desc": "本地端口转发"},
+      {"name": "-R", "desc": "远程端口转发"},
+      {"name": "-D", "desc": "动态端口转发"},
+      {"name": "-N", "desc": "不执行远程命令"},
+      {"name": "-T", "desc": "不分配终端"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-J", "desc": "经跳板机连接"},
+      {"name": "-o", "desc": "指定 ssh 选项"},
+      {"name": "-f", "desc": "转入后台运行"},
+      {"name": "-C", "desc": "启用压缩"},
+      {"name": "-q", "desc": "安静模式"}
+    ]
+  },
+  "scp": {
+    "desc": "通过 SSH 复制文件",
+    "opts": [
+      {"name": "-r", "desc": "递归复制目录"},
+      {"name": "-P", "desc": "指定端口"},
+      {"name": "-i", "desc": "指定私钥文件"},
+      {"name": "-p", "desc": "保留修改时间"},
+      {"name": "-C", "desc": "启用压缩"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-q", "desc": "安静模式"}
+    ]
+  },
+  "rsync": {
+    "desc": "同步文件和目录",
+    "opts": [
+      {"name": "-a", "desc": "归档模式"},
+      {"name": "-v", "desc": "显示过程"},
+      {"name": "-z", "desc": "传输时压缩"},
+      {"name": "-r", "desc": "递归同步"},
+      {"name": "-P", "desc": "显示进度并支持续传"},
+      {"name": "--delete", "desc": "删除目标端多余的文件"},
+      {"name": "-n", "desc": "试运行，不实际同步"},
+      {"name": "--exclude", "desc": "排除文件"},
+      {"name": "--include", "desc": "包含文件"},
+      {"name": "-e", "desc": "指定远程 shell"},
+      {"name": "--progress", "desc": "显示传输进度"},
+      {"name": "-h", "desc": "人类可读的数字"},
+      {"name": "-L", "desc": "跟随符号链接"}
+    ]
+  },
+  "ping": {
+    "desc": "测试网络连通性",
+    "opts": [
+      {"name": "-c", "desc": "发送次数"},
+      {"name": "-i", "desc": "发送间隔秒数"},
+      {"name": "-W", "desc": "等待回应超时秒数"},
+      {"name": "-w", "desc": "总截止时间秒数"},
+      {"name": "-s", "desc": "数据包大小"},
+      {"name": "-t", "desc": "设置生存时间 TTL"},
+      {"name": "-I", "desc": "指定网络接口"},
+      {"name": "-4", "desc": "只使用 IPv4"},
+      {"name": "-6", "desc": "只使用 IPv6"},
+      {"name": "-n", "desc": "不解析主机名"},
+      {"name": "-q", "desc": "简要输出"}
+    ]
+  },
+  "ps": {
+    "desc": "查看进程",
+    "opts": [
+      {"name": "-e", "desc": "显示所有进程"},
+      {"name": "-f", "desc": "完整格式"},
+      {"name": "-u", "desc": "按用户过滤"},
+      {"name": "-p", "desc": "按进程号过滤"},
+      {"name": "-o", "desc": "自定义输出列"},
+      {"name": "--sort", "desc": "按列排序"},
+      {"name": "-T", "desc": "显示线程"},
+      {"name": "-L", "desc": "显示线程与 LWP"}
+    ]
+  },
+  "kill": {
+    "desc": "向进程发送信号",
+    "opts": [
+      {"name": "-9", "desc": "强制终止（SIGKILL）"},
+      {"name": "-15", "desc": "正常终止（SIGTERM）"},
+      {"name": "-1", "desc": "挂断（SIGHUP）"},
+      {"name": "-2", "desc": "中断（SIGINT）"},
+      {"name": "-l", "desc": "列出信号名称"},
+      {"name": "-s", "desc": "指定信号"}
+    ]
+  },
+  "killall": {
+    "desc": "按名称结束进程",
+    "opts": [
+      {"name": "-9", "desc": "强制终止"},
+      {"name": "-e", "desc": "精确匹配进程名"},
+      {"name": "-i", "desc": "终止前询问"},
+      {"name": "-l", "desc": "列出信号名称"},
+      {"name": "-r", "desc": "按正则匹配进程名"},
+      {"name": "-u", "desc": "按用户匹配"},
+      {"name": "-s", "desc": "指定信号"}
+    ]
+  },
+  "top": {
+    "desc": "实时查看进程",
+    "opts": [
+      {"name": "-d", "desc": "刷新间隔秒数"},
+      {"name": "-p", "desc": "只监控指定进程"},
+      {"name": "-n", "desc": "刷新次数"},
+      {"name": "-u", "desc": "按用户过滤"},
+      {"name": "-b", "desc": "批处理模式"}
+    ]
+  },
+  "df": {
+    "desc": "查看磁盘空间",
+    "opts": [
+      {"name": "-h", "desc": "人类可读的大小"},
+      {"name": "-T", "desc": "显示文件系统类型"},
+      {"name": "-i", "desc": "显示 inode 使用情况"},
+      {"name": "-k", "desc": "以 KB 显示"},
+      {"name": "-P", "desc": "POSIX 输出格式"},
+      {"name": "-a", "desc": "显示全部文件系统"},
+      {"name": "--total", "desc": "显示总计"}
+    ]
+  },
+  "du": {
+    "desc": "查看目录占用空间",
+    "opts": [
+      {"name": "-h", "desc": "人类可读的大小"},
+      {"name": "-s", "desc": "只显示总计"},
+      {"name": "-a", "desc": "显示所有文件"},
+      {"name": "-d", "desc": "限制统计深度"},
+      {"name": "-c", "desc": "显示总计"},
+      {"name": "-x", "desc": "不跨文件系统"},
+      {"name": "-L", "desc": "跟随符号链接"},
+      {"name": "--max-depth", "desc": "限制统计深度"}
+    ]
+  },
+  "free": {
+    "desc": "查看内存使用",
+    "opts": [
+      {"name": "-h", "desc": "人类可读的大小"},
+      {"name": "-b", "desc": "以字节显示"},
+      {"name": "-k", "desc": "以 KB 显示"},
+      {"name": "-m", "desc": "以 MB 显示"},
+      {"name": "-g", "desc": "以 GB 显示"},
+      {"name": "-s", "desc": "定时刷新秒数"},
+      {"name": "-t", "desc": "显示总计"}
+    ]
+  },
+  "uname": {
+    "desc": "显示系统信息",
+    "opts": [
+      {"name": "-a", "desc": "显示全部信息"},
+      {"name": "-r", "desc": "内核版本"},
+      {"name": "-m", "desc": "硬件架构"},
+      {"name": "-n", "desc": "主机名"},
+      {"name": "-s", "desc": "内核名称"},
+      {"name": "-v", "desc": "内核构建版本"},
+      {"name": "-o", "desc": "操作系统"},
+      {"name": "--all", "desc": "显示全部信息"}
+    ]
+  },
+  "find": {
+    "desc": "查找文件",
+    "opts": [
+      {"name": "-name", "desc": "按文件名匹配"},
+      {"name": "-iname", "desc": "按文件名匹配，忽略大小写"},
+      {"name": "-type", "desc": "按类型匹配"},
+      {"name": "-size", "desc": "按大小匹配"},
+      {"name": "-mtime", "desc": "按修改时间匹配"},
+      {"name": "-maxdepth", "desc": "最大查找深度"},
+      {"name": "-mindepth", "desc": "最小查找深度"},
+      {"name": "-exec", "desc": "对结果执行命令"},
+      {"name": "-delete", "desc": "删除找到的文件"},
+      {"name": "-print", "desc": "打印路径"},
+      {"name": "-perm", "desc": "按权限匹配"},
+      {"name": "-user", "desc": "按所有者匹配"},
+      {"name": "-group", "desc": "按所属组匹配"},
+      {"name": "-empty", "desc": "匹配空文件或空目录"},
+      {"name": "-not", "desc": "取反"},
+      {"name": "-o", "desc": "或者"}
+    ]
+  },
+  "sed": {
+    "desc": "流式文本编辑器",
+    "opts": [
+      {"name": "-i", "desc": "直接修改文件"},
+      {"name": "-n", "desc": "不自动打印每行"},
+      {"name": "-e", "desc": "添加编辑命令"},
+      {"name": "-E", "desc": "使用扩展正则"},
+      {"name": "-r", "desc": "使用扩展正则"},
+      {"name": "-f", "desc": "从文件读取命令"}
+    ]
+  },
+  "awk": {
+    "desc": "文本处理",
+    "opts": [
+      {"name": "-F", "desc": "指定字段分隔符"},
+      {"name": "-v", "desc": "设置变量"},
+      {"name": "-f", "desc": "从文件读取程序"}
+    ]
+  },
+  "journalctl": {
+    "desc": "查看 systemd 日志",
+    "opts": [
+      {"name": "-u", "desc": "按服务单元过滤"},
+      {"name": "-f", "desc": "持续跟踪日志"},
+      {"name": "-n", "desc": "显示最后 N 行"},
+      {"name": "-b", "desc": "按启动会话过滤"},
+      {"name": "-e", "desc": "跳到日志末尾"},
+      {"name": "-x", "desc": "显示解释信息"},
+      {"name": "-r", "desc": "逆序显示"},
+      {"name": "--since", "desc": "起始时间"},
+      {"name": "--until", "desc": "结束时间"},
+      {"name": "-p", "desc": "按优先级过滤"},
+      {"name": "-k", "desc": "只看内核日志"},
+      {"name": "--no-pager", "desc": "不分页"},
+      {"name": "-o", "desc": "指定输出格式"}
+    ]
+  },
+  "tmux": {
+    "desc": "终端复用",
+    "opts": [
+      {"name": "-L", "desc": "指定 socket 名"},
+      {"name": "-f", "desc": "指定配置文件"},
+      {"name": "-2", "desc": "启用 256 色"},
+      {"name": "-u", "desc": "使用 UTF-8"}
+    ],
+    "subs": {
+      "new": {"desc": "新建会话"},
+      "new-session": {"desc": "新建会话"},
+      "attach": {"desc": "连接会话"},
+      "attach-session": {"desc": "连接会话"},
+      "ls": {"desc": "列出会话"},
+      "list-sessions": {"desc": "列出会话"},
+      "kill-session": {"desc": "结束会话"},
+      "kill-server": {"desc": "结束所有会话"},
+      "send-keys": {"desc": "发送按键"},
+      "capture-pane": {"desc": "捕获窗格内容"},
+      "split-window": {"desc": "拆分窗格"},
+      "new-window": {"desc": "新建窗口"},
+      "select-window": {"desc": "切换窗口"},
+      "rename-window": {"desc": "重命名窗口"},
+      "source-file": {"desc": "加载配置文件"},
+      "detach-client": {"desc": "分离客户端"}
+    }
+  },
+  "crontab": {
+    "desc": "定时任务",
+    "opts": [
+      {"name": "-l", "desc": "列出任务"},
+      {"name": "-e", "desc": "编辑任务"},
+      {"name": "-r", "desc": "删除全部任务"},
+      {"name": "-u", "desc": "指定用户"},
+      {"name": "-i", "desc": "删除前确认"}
+    ]
+  },
+  "ss": {
+    "desc": "查看网络套接字",
+    "opts": [
+      {"name": "-t", "desc": "显示 TCP"},
+      {"name": "-u", "desc": "显示 UDP"},
+      {"name": "-l", "desc": "只显示监听"},
+      {"name": "-n", "desc": "以数字显示接口"},
+      {"name": "-p", "desc": "显示进程"},
+      {"name": "-a", "desc": "显示全部"},
+      {"name": "-r", "desc": "解析主机名"},
+      {"name": "-s", "desc": "显示统计摘要"},
+      {"name": "-4", "desc": "只显示 IPv4"},
+      {"name": "-6", "desc": "只显示 IPv6"},
+      {"name": "-i", "desc": "显示内部信息"}
+    ]
+  },
+  "netstat": {
+    "desc": "查看网络状态",
+    "opts": [
+      {"name": "-t", "desc": "显示 TCP"},
+      {"name": "-u", "desc": "显示 UDP"},
+      {"name": "-l", "desc": "只显示监听"},
+      {"name": "-n", "desc": "以数字显示"},
+      {"name": "-p", "desc": "显示进程"},
+      {"name": "-a", "desc": "显示全部"},
+      {"name": "-r", "desc": "显示路由表"},
+      {"name": "-i", "desc": "显示接口信息"},
+      {"name": "-s", "desc": "显示统计信息"}
+    ]
+  },
+  "nc": {
+    "desc": "netcat 网络工具",
+    "opts": [
+      {"name": "-l", "desc": "监听模式"},
+      {"name": "-p", "desc": "指定端口"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-z", "desc": "只扫描端口，不传输数据"},
+      {"name": "-w", "desc": "超时秒数"},
+      {"name": "-u", "desc": "使用 UDP"},
+      {"name": "-4", "desc": "使用 IPv4"},
+      {"name": "-6", "desc": "使用 IPv6"},
+      {"name": "-n", "desc": "不解析域名"}
+    ]
+  },
+  "mount": {
+    "desc": "挂载文件系统",
+    "opts": [
+      {"name": "-t", "desc": "指定文件系统类型"},
+      {"name": "-o", "desc": "指定挂载选项"},
+      {"name": "-r", "desc": "只读挂载"},
+      {"name": "-w", "desc": "读写挂载"},
+      {"name": "-a", "desc": "挂载全部"},
+      {"name": "-v", "desc": "详细输出"}
+    ]
+  },
+  "umount": {
+    "desc": "卸载文件系统",
+    "opts": [
+      {"name": "-l", "desc": "延迟卸载"},
+      {"name": "-f", "desc": "强制卸载"},
+      {"name": "-r", "desc": "卸载失败时重新挂载为只读"},
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-a", "desc": "卸载全部"}
+    ]
+  },
+  "make": {
+    "desc": "构建工具",
+    "opts": [
+      {"name": "-j", "desc": "并行任务数"},
+      {"name": "-f", "desc": "指定 Makefile"},
+      {"name": "-C", "desc": "切换目录"},
+      {"name": "-n", "desc": "试运行，不执行命令"},
+      {"name": "-k", "desc": "出错后继续构建"},
+      {"name": "-B", "desc": "无条件重新构建"},
+      {"name": "-s", "desc": "安静模式"}
+    ]
+  },
+  "go": {
+    "desc": "Go 工具链",
+    "opts": [
+      {"name": "-v", "desc": "详细输出"},
+      {"name": "-o", "desc": "指定输出文件"},
+      {"name": "-race", "desc": "启用竞态检测"}
+    ],
+    "subs": {
+      "build": {"desc": "编译包"},
+      "run": {"desc": "编译并运行程序"},
+      "test": {"desc": "运行测试"},
+      "mod": {"desc": "管理模块"},
+      "get": {"desc": "下载并安装包"},
+      "install": {"desc": "安装包"},
+      "vet": {"desc": "静态检查"},
+      "fmt": {"desc": "格式化代码"},
+      "env": {"desc": "查看环境变量"},
+      "version": {"desc": "显示版本"},
+      "list": {"desc": "列出包"},
+      "tool": {"desc": "运行工具"}
+    }
+  },
+  "npm": {
+    "desc": "Node.js 包管理",
+    "opts": [
+      {"name": "-g", "desc": "全局安装"},
+      {"name": "--save", "desc": "保存到 dependencies"},
+      {"name": "--save-dev", "desc": "保存到 devDependencies"},
+      {"name": "--registry", "desc": "指定镜像源"}
+    ],
+    "subs": {
+      "install": {"desc": "安装依赖"},
+      "i": {"desc": "安装依赖"},
+      "uninstall": {"desc": "卸载依赖"},
+      "update": {"desc": "更新依赖"},
+      "run": {"desc": "运行脚本"},
+      "start": {"desc": "启动项目"},
+      "test": {"desc": "运行测试"},
+      "init": {"desc": "初始化项目"},
+      "publish": {"desc": "发布包"},
+      "ls": {"desc": "列出依赖"},
+      "view": {"desc": "查看包信息"},
+      "config": {"desc": "管理配置"}
+    }
+  },
+  "nano": {
+    "desc": "文本编辑器",
+    "opts": [
+      {"name": "-w", "desc": "不自动换行"},
+      {"name": "-m", "desc": "启用鼠标"},
+      {"name": "-c", "desc": "显示光标位置"},
+      {"name": "-l", "desc": "显示行号"},
+      {"name": "-S", "desc": "平滑滚动"},
+      {"name": "-v", "desc": "只读模式"}
+    ]
+  },
+  "vim": {
+    "desc": "文本编辑器",
+    "opts": [
+      {"name": "-R", "desc": "只读模式"},
+      {"name": "-c", "desc": "启动时执行命令"},
+      {"name": "-u", "desc": "指定 vimrc"},
+      {"name": "-N", "desc": "关闭兼容模式"},
+      {"name": "-n", "desc": "不使用交换文件"},
+      {"name": "-O", "desc": "垂直分屏打开"}
+    ]
+  },
+  "tail": {
+    "desc": "查看文件末尾",
+    "opts": [
+      {"name": "-f", "desc": "持续跟踪文件"},
+      {"name": "-F", "desc": "跟踪并在文件轮转后重新打开"},
+      {"name": "-n", "desc": "显示最后 N 行"},
+      {"name": "-c", "desc": "显示最后 N 字节"},
+      {"name": "-q", "desc": "不显示文件名"},
+      {"name": "-v", "desc": "显示文件名"}
+    ]
+  },
+  "head": {
+    "desc": "查看文件开头",
+    "opts": [
+      {"name": "-n", "desc": "显示前 N 行"},
+      {"name": "-c", "desc": "显示前 N 字节"},
+      {"name": "-q", "desc": "不显示文件名"},
+      {"name": "-v", "desc": "显示文件名"}
+    ]
+  },
+  "cat": {
+    "desc": "查看文件内容",
+    "opts": [
+      {"name": "-n", "desc": "显示行号"},
+      {"name": "-b", "desc": "非空行显示行号"},
+      {"name": "-s", "desc": "压缩连续的空行"},
+      {"name": "-E", "desc": "行尾显示 $"},
+      {"name": "-T", "desc": "制表符显示为 ^I"},
+      {"name": "-A", "desc": "显示所有不可见字符"}
+    ]
+  },
+  "less": {
+    "desc": "分页查看文件",
+    "opts": [
+      {"name": "-N", "desc": "显示行号"},
+      {"name": "-S", "desc": "不自动换行"},
+      {"name": "-i", "desc": "搜索时忽略大小写"},
+      {"name": "-R", "desc": "显示颜色"},
+      {"name": "-F", "desc": "内容不足一屏时直接退出"},
+      {"name": "-f", "desc": "强制打开特殊文件"}
+    ]
+  },
+  "cd": {
+    "desc": "切换目录",
+    "opts": [
+      {"name": "-L", "desc": "跟随符号链接"},
+      {"name": "-P", "desc": "使用物理路径"}
+    ]
+  }
+}

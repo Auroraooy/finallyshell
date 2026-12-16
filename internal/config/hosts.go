@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -122,7 +124,79 @@ type Host struct {
 	// interactive shell on login. It can refer to a command on another machine.
 	LoginCommandID string `json:"loginCommandId,omitempty"`
 
+	// Protocol is how the host is reached: "" or "ssh" over SSH, "telnet"
+	// to a Telnet server, "serial" to a serial port of this computer.
+	// Read it with Proto.
+	Protocol string `json:"protocol,omitempty"`
+	// Serial is a serial host's line settings. Its port is Addr, as a
+	// Telnet host's address is.
+	Serial *SerialConfig `json:"serial,omitempty"`
+
 	extra extras
+}
+
+// The ways a host is reached.
+const (
+	ProtocolSSH    = "ssh"
+	ProtocolTelnet = "telnet"
+	ProtocolSerial = "serial"
+)
+
+// SerialConfig is the line of a serial port: a console cable, a switch,
+// a board, as a serial terminal sets it.
+type SerialConfig struct {
+	Baud     int    `json:"baud,omitempty"`     // 9600 when unset
+	DataBits int    `json:"dataBits,omitempty"` // 8 when unset
+	Parity   string `json:"parity,omitempty"`   // "none" when unset
+	StopBits int    `json:"stopBits,omitempty"` // 1 when unset
+}
+
+// SerialDefaults are the line settings of a serial host that names none,
+// what almost every console cable uses: 115200 8N1.
+const (
+	DefaultBaud     = 115200
+	DefaultDataBits = 8
+	DefaultStopBits = 1
+)
+
+// Proto is how h is reached, ProtocolSSH when it does not say.
+func (h *Host) Proto() string {
+	switch h.Protocol {
+	case ProtocolTelnet, ProtocolSerial:
+		return h.Protocol
+	}
+	return ProtocolSSH
+}
+
+// IsSSH says whether h is reached over SSH, with a shell, SFTP, the
+// monitor and the rest of a server's.
+func (h *Host) IsSSH() bool { return h.Proto() == ProtocolSSH }
+
+// IsSerial says whether h is a serial port of this computer.
+func (h *Host) IsSerial() bool { return h.Proto() == ProtocolSerial }
+
+// SerialOrDefault is a serial host's line settings, with the defaults
+// where it names none.
+func (h *Host) SerialOrDefault() SerialConfig {
+	c := SerialConfig{}
+	if h.Serial != nil {
+		c = *h.Serial
+	}
+	if c.Baud <= 0 {
+		c.Baud = DefaultBaud
+	}
+	if c.DataBits <= 0 {
+		c.DataBits = DefaultDataBits
+	}
+	if c.StopBits <= 0 {
+		c.StopBits = DefaultStopBits
+	}
+	switch c.Parity {
+	case "odd", "even", "mark", "space":
+	default:
+		c.Parity = "none"
+	}
+	return c
 }
 
 // UsesManagedKey says whether h logs in with a key of the key manager,
@@ -133,12 +207,25 @@ func (h *Host) UsesManagedKey() bool { return h.Auth == AuthKey && h.KeyID != ""
 // the terminal is, Ghostty's VT core with 256 colors and more.
 const DefaultTermType = "xterm-256color"
 
-// PortOr22 is the host's port, 22 when unset.
-func (h *Host) PortOr22() int {
+// PortOrDefault is the host's port, def when unset.
+func (h *Host) PortOrDefault(def int) int {
 	if h.Port == 0 {
-		return 22
+		return def
 	}
 	return h.Port
+}
+
+// PortOr22 is the host's port, 22 when unset.
+func (h *Host) PortOr22() int { return h.PortOrDefault(22) }
+
+// DialAddr is what a Telnet or SSH connection to h dials: its address
+// and its port, 22 or 23 as its protocol has it.
+func (h *Host) DialAddr() string {
+	def := 22
+	if h.Proto() == ProtocolTelnet {
+		def = 23
+	}
+	return net.JoinHostPort(h.Addr, strconv.Itoa(h.PortOrDefault(def)))
 }
 
 // Title is the host's name, else its address.
@@ -149,8 +236,18 @@ func (h *Host) Title() string {
 	return h.Addr
 }
 
-// Target is user@addr, with the port when it is not 22.
+// Target is where the host is, as lists of sessions say it: user@addr
+// with the port when it is not 22, the address and port of a Telnet
+// server, or the port and line of a serial one.
 func (h *Host) Target() string {
+	switch h.Proto() {
+	case ProtocolSerial:
+		c := h.SerialOrDefault()
+		parity := map[string]string{"none": "N", "odd": "O", "even": "E", "mark": "M", "space": "S"}[c.Parity]
+		return fmt.Sprintf("%s · %d %d%s%d", h.Addr, c.Baud, c.DataBits, parity, c.StopBits)
+	case ProtocolTelnet:
+		return net.JoinHostPort(h.Addr, strconv.Itoa(h.PortOrDefault(23)))
+	}
 	s := h.User + "@" + h.Addr
 	if h.PortOr22() != 22 {
 		s += ":" + strconv.Itoa(h.PortOr22())
@@ -186,6 +283,10 @@ func (h *Host) Clone() *Host {
 		p.extra = maps.Clone(h.Proxy.extra)
 		c.Proxy = &p
 	}
+	if h.Serial != nil {
+		s := *h.Serial
+		c.Serial = &s
+	}
 	c.Tunnels = slices.Clone(h.Tunnels)
 	c.MonitorIfaces = slices.Clone(h.MonitorIfaces)
 	for i := range c.Tunnels {
@@ -214,8 +315,29 @@ func (h *Host) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// idStamp is the number the last ID was made of. A clock is coarse, on
+// Windows one tick a millisecond or so, and two IDs made in one tick, a
+// host and a folder added together, would be the same; each takes the
+// next number after the last, so they never are.
+var idStamp atomic.Int64
+
+// nextIDStamp is the number for a new ID: the clock's nanoseconds, or one
+// more than the last when the clock has not moved since.
+func nextIDStamp() int64 {
+	for {
+		last := idStamp.Load()
+		n := time.Now().UnixNano()
+		if n <= last {
+			n = last + 1
+		}
+		if idStamp.CompareAndSwap(last, n) {
+			return n
+		}
+	}
+}
+
 // NewHostID returns an ID for a new host.
-func NewHostID() string { return fmt.Sprintf("h%d", time.Now().UnixNano()) }
+func NewHostID() string { return fmt.Sprintf("h%d", nextIDStamp()) }
 
 // Folder groups hosts. Folders nest by Parent.
 type Folder struct {
@@ -245,7 +367,7 @@ func (f *Folder) UnmarshalJSON(data []byte) error {
 }
 
 // NewFolderID returns an ID for a new folder.
-func NewFolderID() string { return fmt.Sprintf("f%d", time.Now().UnixNano()) }
+func NewFolderID() string { return fmt.Sprintf("f%d", nextIDStamp()) }
 
 // Store is the content of hosts.json: the saved hosts, deleted ones
 // included, and their folders, both in the order the user keeps them.

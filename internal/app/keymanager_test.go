@@ -22,15 +22,43 @@ import (
 )
 
 // testKeyFile writes a new private key to a file named name in a
-// folder of the test's.
+// folder of that name, in a folder of the test's.
 func testKeyFile(t *testing.T, spec sshtest.KeySpec, name string) (string, []byte, ssh.PublicKey) {
 	t.Helper()
 	data, pub := sshtest.NewKey(t, spec)
-	path := filepath.Join(t.TempDir(), name)
+	// Each key in a folder of its own name, as keys are kept on disk:
+	// the import names a key after its folder.
+	dir := filepath.Join(t.TempDir(), strings.TrimSuffix(name, filepath.Ext(name)))
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path, data, pub
+}
+
+// A key takes its name from the folder it is kept in, as keys are kept
+// one to a folder under a generic file name, and from its own name where
+// that folder says nothing: ~/.ssh, the root of a drive, or no folder.
+func TestKeyNameOf(t *testing.T) {
+	for _, tc := range []struct{ path, want string }{
+		{`D:\Download\A\Luci\SSH\Athene\ed25519-keys-lm0y9scO\id_ed25519.pem`, "ed25519-keys-lm0y9scO"},
+		{`C:\Users\me\keys\prod\id_ed25519`, "prod"},
+		{"/home/me/keys/prod/", "prod"},
+		{"/home/me/.ssh/id_rsa", "id_rsa"},
+		{"~/.ssh/id_ed25519", "id_ed25519"},
+		{"id_ed25519", "id_ed25519"},
+		{"./deploy.pem", "deploy"},
+		{"/id_ed25519", "id_ed25519"},
+		{`D:\id_ed25519`, "id_ed25519"},
+		{"", "key"},
+	} {
+		if got := keyNameOf(tc.path); got != tc.want {
+			t.Errorf("keyNameOf(%q) = %q, want %q", tc.path, got, tc.want)
+		}
+	}
 }
 
 // untilIn runs posted functions, drawing tt, until cond holds.

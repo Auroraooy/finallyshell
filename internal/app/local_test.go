@@ -68,10 +68,13 @@ func TestLocalTerminalInNewRow(t *testing.T) {
 	}
 	untilScreen(t, p, s, "ready")
 	tt.Frame()
-	for _, want := range []string{locales.SessionsTitle(2), locales.LocalTerminal(), locales.LocalThisComputer()} {
+	for _, want := range []string{locales.LocalTerminal(), locales.LocalThisComputer()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q; texts %q", want, tt.Texts())
 		}
+	}
+	if tt.HasText(locales.SessionsTitle(2)) {
+		t.Errorf("sessions page still shown; texts %q", tt.Texts())
 	}
 	if tt.HasText("IP ") || tt.HasText(locales.UptimeUnknown()) {
 		t.Errorf("the monitor shows a server; texts %q", tt.Texts())

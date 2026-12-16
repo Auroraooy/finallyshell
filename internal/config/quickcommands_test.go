@@ -35,6 +35,7 @@ func TestQuickCommandsRoundTrip(t *testing.T) {
 	file := `{"version": 1,
  "groups":   [{"id": "g1", "name": "常用"}],
  "commands": [{"id": "c1", "group": "g1", "name": "更新系统",
+               "note": "升级已安装的软件包",
                "text": "apt update\napt -y upgrade", "enter": true},
               {"id": "c2", "text": "tail -f /var/log/syslog", "enter": false},
               {"id": "c3", "name": "df", "text": "df -h"}]}`
@@ -51,6 +52,9 @@ func TestQuickCommandsRoundTrip(t *testing.T) {
 	c1, c2, c3 := q.Command("c1"), q.Command("c2"), q.Command("c3")
 	if c1.Group != "g1" || c1.Text != "apt update\napt -y upgrade" || !c1.Enter {
 		t.Errorf("c1 %+v", c1)
+	}
+	if c1.Note != "升级已安装的软件包" {
+		t.Errorf("c1 note %q", c1.Note)
 	}
 	if c2.Enter || c2.Title() != "tail -f /var/log/syslog" {
 		t.Errorf("c2 %+v, title %q", c2, c2.Title())
@@ -202,6 +206,47 @@ func TestQuickCommandsEdits(t *testing.T) {
 	}
 	if !q.RemoveCommand(b.ID) || q.RemoveCommand(b.ID) || q.Command(b.ID) != nil || len(q.Commands) != 3 {
 		t.Errorf("after removing b: %v", cmdIDs(q.Commands))
+	}
+}
+
+// A hidden group keeps its commands in the file, where they come back
+// when it is shown again; they leave the list under All while it is
+// hidden, as the group leaves the list of groups.
+func TestQuickCommandsHiddenGroup(t *testing.T) {
+	t.Setenv("FINALLYSHELL_DIR", t.TempDir())
+	q := NewQuickCommands()
+	shown := q.AddGroup("shown")
+	hidden := q.AddGroup("hidden")
+	q.AddCommand(&QuickCommand{Group: shown.ID, Text: "ls"}, "")
+	q.AddCommand(&QuickCommand{Group: hidden.ID, Text: "pwd"}, "")
+	q.AddCommand(&QuickCommand{Text: "uptime"}, "")
+
+	if !q.SetGroupHidden(hidden.ID, true) {
+		t.Fatal("SetGroupHidden did not find the group")
+	}
+	if got := len(q.VisibleGroups()); got != 1 {
+		t.Errorf("%d groups shown, want 1", got)
+	}
+	if got := len(q.VisibleCommands()); got != 2 {
+		t.Errorf("%d commands shown, want 2", got)
+	}
+	if err := SaveQuickCommands(q); err != nil {
+		t.Fatal(err)
+	}
+	again, err := LoadQuickCommands()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := again.Group(hidden.ID); g == nil || !g.Hidden || len(again.Commands) != 3 {
+		t.Fatalf("read back %+v", again)
+	}
+	if got := len(again.VisibleCommands()); got != 2 {
+		t.Errorf("%d commands shown after reading, want 2", got)
+	}
+
+	again.SetGroupHidden(hidden.ID, false)
+	if got := len(again.VisibleCommands()); got != 3 {
+		t.Errorf("%d commands shown after showing it again, want 3", got)
 	}
 }
 

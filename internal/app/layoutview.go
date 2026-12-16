@@ -241,12 +241,20 @@ func (a *App) centerAndRight(c *ui.Context, m *mainLayout) {
 	}
 }
 
-// centerArea is the terminal over the panel, or over its tabs alone
-// while it is collapsed (panelhide.go); the terminal alone while the
-// panel is elsewhere, with the strip that shows the panel hidden on the
-// right (rightcolumn.go); the panel alone while it is maximized
-// (paneltab.go).
+// centerArea is the row of the sessions' tabs, as FinalShell has it along
+// the top, over the terminal over the panel, or over its tabs alone while
+// it is collapsed (panelhide.go); the terminal alone while the panel is
+// elsewhere, with the strip that shows the panel hidden on the right
+// (rightcolumn.go); the panel alone while it is maximized (paneltab.go).
 func (a *App) centerArea(c *ui.Context, m *mainLayout) {
+	ui.Column(c).Fill().Children(func() {
+		a.sessionTabStrip(c)
+		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.centerAreaBody(c, m) })
+	})
+}
+
+// centerAreaBody is what centerArea has under the tabs.
+func (a *App) centerAreaBody(c *ui.Context, m *mainLayout) {
 	switch {
 	case m.panelMax:
 		a.bottomPanel(c, &a.bottomTab)

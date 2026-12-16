@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/internal/monitor"
 	"finallyshell/locales"
@@ -42,13 +44,13 @@ func newFakeSysInfo(a *App) *fakeSysInfo {
 	return f
 }
 
-// next is the read the app started last.
+// next is the next read the app starts.
 func (f *fakeSysInfo) next(t *testing.T) sysInfoRead {
 	t.Helper()
 	select {
 	case r := <-f.reads:
 		return r
-	default:
+	case <-time.After(5 * time.Second):
 		t.Fatal("no read started")
 	}
 	return sysInfoRead{}
@@ -78,21 +80,24 @@ func TestSidePanelSkeleton(t *testing.T) {
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
 	tt.Frame()
-	for _, want := range []string{"IP -", "Up -", "Load -", "0%", locales.SystemInfo(), locales.DiskPath()} {
+	for _, want := range []string{"IP -", "Up -", "Load -", "0%", locales.DiskPath()} {
 		if !tt.HasText(want) {
 			t.Errorf("English skeleton: missing %q; texts %q", want, tt.Texts())
 		}
 	}
-	if b, _ := tt.AccessByRole(ui.RoleButton, locales.SystemInfo()); !b.Disabled {
-		t.Error("System info enabled without a session")
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.SystemInfo()); ok {
+		t.Error("the side panel still has a System info button")
 	}
 	saveShot(t, tt, "skeleton-en.png")
 	a.setLanguage("zh-Hans")
 	tt.Frame()
-	for _, want := range []string{"运行 -", "负载 -", "系统信息", "可用/大小"} {
+	for _, want := range []string{"运行 -", "负载 -", "可用/大小"} {
 		if !tt.HasText(want) {
 			t.Errorf("Chinese skeleton: missing %q", want)
 		}
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.SystemInfo()); ok {
+		t.Error("the side panel still has a System info button")
 	}
 	saveShot(t, tt, "skeleton-zh.png")
 
@@ -105,20 +110,26 @@ func TestSidePanelSkeleton(t *testing.T) {
 	}
 }
 
-func TestSysInfoPopover(t *testing.T) {
+// The System info tab of the bottom panel reads the server there instead
+// of in a popover.
+func TestSysInfoPage(t *testing.T) {
 	a, p := testApp(t)
-	demoSession(a, "web-1", "45.56.78.90")
+	s := demoSession(a, "web-1", "45.56.78.90")
 	a.active = 0
 	f := newFakeSysInfo(a)
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
 	tt.Frame()
 
-	clickButton(t, tt, locales.SystemInfo())
-	if !a.sysInfo.open || !a.sysInfo.loading || !tt.HasText(locales.ReadingServerInfo()) {
+	a.openSysInfo(s)
+	tt.Frame()
+	if a.bottomTab != tabSysInfo || a.bottomHidden {
+		t.Fatalf("tab %d, hidden %v", a.bottomTab, a.bottomHidden)
+	}
+	if !a.sysInfo.loading || !tt.HasText(locales.ReadingServerInfo()) {
 		t.Fatalf("not loading: %+v; texts %q", a.sysInfo, tt.Texts())
 	}
-	saveShot(t, tt, "popover-loading-en.png")
+	saveShot(t, tt, "sysinfo-loading-en.png")
 	f.next(t).reply <- sysInfoReply{info: debianSample(t)}
 	p.until(t, "the system info", func() bool { return !a.sysInfo.loading })
 	for _, want := range []string{"Hostname", "Debian GNU/Linux 12 (bookworm)", "6.1.0-18-amd64", "x86_64",
@@ -128,7 +139,7 @@ func TestSysInfoPopover(t *testing.T) {
 			t.Errorf("English: missing %q; texts %q", want, tt.Texts())
 		}
 	}
-	saveShot(t, tt, "popover-en.png")
+	saveShot(t, tt, "sysinfo-en.png")
 
 	clickButton(t, tt, locales.Copy())
 	got := tt.Clipboard()
@@ -138,34 +149,33 @@ func TestSysInfoPopover(t *testing.T) {
 		}
 	}
 
-	// Closed, then opened in Chinese: it reads again.
-	tt.Key(0, ui.KeyEscape)
-	if a.sysInfo.open {
-		t.Fatal("Escape left the popover open")
+	// Refresh reads again.
+	clickButton(t, tt, locales.Refresh())
+	if !a.sysInfo.loading {
+		t.Error("Refresh did not read")
 	}
+	f.next(t).reply <- sysInfoReply{info: debianSample(t)}
+	p.until(t, "the second read", func() bool { return !a.sysInfo.loading })
+
 	a.setLanguage("zh-Hans")
 	tt.Frame()
-	clickButton(t, tt, "系统信息")
-	f.next(t).reply <- sysInfoReply{info: debianSample(t)}
-	p.until(t, "the system info", func() bool { return !a.sysInfo.loading })
 	for _, want := range []string{"主机名", "内核", "处理器", "2 核 4 线程", "410 天 0:17", "IP 地址", "硬盘"} {
 		if !tt.HasText(want) {
 			t.Errorf("Chinese: missing %q; texts %q", want, tt.Texts())
 		}
 	}
-	saveShot(t, tt, "popover-zh.png")
-	tt.Key(0, ui.KeyEscape)
+	saveShot(t, tt, "sysinfo-zh.png")
 
 	// An error, then a retry that works.
 	a.setLanguage("en")
 	tt.Frame()
-	clickButton(t, tt, locales.SystemInfo())
+	clickButton(t, tt, locales.Refresh())
 	f.next(t).reply <- sysInfoReply{err: monitor.ErrSysInfoOutput}
 	p.until(t, "the error", func() bool { return !a.sysInfo.loading })
 	if want := locales.SysInfoFailed(locales.SysInfoNoShell()); !tt.HasText(want) {
 		t.Errorf("no error shown; texts %q", tt.Texts())
 	}
-	saveShot(t, tt, "popover-error-en.png")
+	saveShot(t, tt, "sysinfo-error-en.png")
 	clickButton(t, tt, locales.Retry())
 	f.next(t).reply <- sysInfoReply{info: debianSample(t)}
 	p.until(t, "the retry", func() bool { return !a.sysInfo.loading })
@@ -174,26 +184,22 @@ func TestSysInfoPopover(t *testing.T) {
 	}
 }
 
-// Results of a read that was closed, reopened, or whose session went
-// away are dropped.
+// Results of a read that was replaced, or whose session went away, are
+// dropped.
 func TestSysInfoStaleReads(t *testing.T) {
 	a, p := testApp(t)
 	web := demoSession(a, "web-1", "45.56.78.90")
-	demoSession(a, "db-1", "10.0.0.12")
-	a.active = 0
+	db := demoSession(a, "db-1", "10.0.0.12")
+	a.active = slices.Index(a.sessions, web)
 	f := newFakeSysInfo(a)
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
 	tt.Frame()
 
-	// Opened twice quickly: the first read is canceled, its answer dropped.
-	clickButton(t, tt, locales.SystemInfo())
+	// Read twice quickly: the first is canceled, its answer dropped.
+	a.openSysInfo(web)
 	first := f.next(t)
-	clickButton(t, tt, locales.SystemInfo())
-	if a.sysInfo.open {
-		t.Fatal("a second click left it open")
-	}
-	clickButton(t, tt, locales.SystemInfo())
+	a.openSysInfo(web)
 	second := f.next(t)
 	if first.ctx.Err() == nil {
 		t.Error("the first read was not canceled")
@@ -206,40 +212,33 @@ func TestSysInfoStaleReads(t *testing.T) {
 		t.Errorf("shown %q", a.sysInfo.info.Hostname)
 	}
 
-	// The session closes mid-read: the popover goes, and the other
-	// session gets nothing of it.
-	tt.Key(0, ui.KeyEscape)
-	clickButton(t, tt, locales.SystemInfo())
+	// The session closes mid-read: the page reads the session shown
+	// instead, and the answer of the closed one is dropped.
+	a.openSysInfo(web)
 	pending := f.next(t)
 	a.closeSession(web)
 	tt.Frame()
-	if a.sysInfo.open {
-		t.Fatal("open after its session closed")
-	}
+	next := f.next(t)
 	pending.reply <- sysInfoReply{err: errors.New("connection closed")}
+	next.reply <- sysInfoReply{info: monitor.SysInfo{Hostname: "db"}}
+	p.until(t, "the new read", func() bool { return !a.sysInfo.loading })
 	p.until(t, "the posts", func() bool { return len(p.posts) == 0 })
 	tt.Frame()
-	if a.sysInfo.err != nil || a.sysInfo.info.Hostname != "" || a.sysInfo.open {
-		t.Errorf("stale state %+v", a.sysInfo)
+	if a.sysInfo.s != db || a.sysInfo.err != nil || a.sysInfo.info.Hostname != "db" {
+		t.Errorf("state %+v", a.sysInfo)
 	}
 
-	// Switching sessions closes it too.
-	clickButton(t, tt, locales.SystemInfo())
-	f.next(t).reply <- sysInfoReply{info: monitor.SysInfo{Hostname: "db"}}
-	demoSession(a, "web-2", "45.56.78.91")
+	// Another session shown: the page reads it, in that session's name.
+	a.active = slices.Index(a.sessions, db)
 	a.cycle(1)
 	tt.Frame()
-	if a.sysInfo.open {
-		t.Error("open for another session")
-	}
-	p.until(t, "the posts", func() bool { return len(p.posts) == 0 })
-	if a.sysInfo.info.Hostname == "db" {
-		t.Error("the answer came after the switch and was kept")
+	if a.sysInfo.s != a.current() {
+		t.Fatalf("page shows %v, session %v", a.sysInfo.s, a.current())
 	}
 }
 
 // A host with the monitor off opens no exec channel: the side panel says
-// so over the skeleton, and the popover reads nothing.
+// so over the skeleton, and the page reads nothing.
 func TestSysInfoMonitorOff(t *testing.T) {
 	a, p := testApp(t)
 	s := demoSession(a, "web-1", "45.56.78.90")
@@ -259,14 +258,14 @@ func TestSysInfoMonitorOff(t *testing.T) {
 		t.Error("waiting for stats that never come")
 	}
 	saveShot(t, tt, "monitor-off-en.png")
-	clickButton(t, tt, locales.SystemInfo())
+	a.openSysInfo(s)
+	tt.Frame()
 	if !tt.HasText(locales.SysInfoOff()) {
 		t.Errorf("no message; texts %q", tt.Texts())
 	}
 	if len(f.reads) != 0 {
 		t.Error("read with the monitor off")
 	}
-	tt.Key(0, ui.KeyEscape)
 	a.setLanguage("zh-Hans")
 	tt.Frame()
 	if !tt.HasText("此主机已关闭服务器监控") {

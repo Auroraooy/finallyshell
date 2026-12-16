@@ -240,6 +240,7 @@ func TestEditorEditKeepsFields(t *testing.T) {
 	tt := editorWindow(t, a, p)
 	ed := a.editor
 	want := connEditor{id: "h1", name: "web", addr: "10.0.0.1", port: "2200", notes: "main box\nrack 4",
+		proto: config.ProtocolSSH, baud: "115200", bits: "8", parity: "none", stop: "1",
 		auth: config.AuthKey, user: "root", keyPath: "~/.ssh/id_rsa", passphrase: "phrase",
 		remember: true, monitor: false, termType: "vt220", backspace: config.BackspaceCtrlH,
 		proxy:   proxyFields{kind: config.ProxySOCKS5, addr: "10.0.0.9", port: "1081", user: "alice", password: "pp", saved: h.Proxy, hosts: a.hosts},

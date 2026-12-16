@@ -56,6 +56,10 @@ func (a *App) splitPane(s *Session, dir splitDir) {
 		a.paneOpened(s, at, p, dir, nil, shellSpec{}, term, nil, err)
 		return
 	}
+	if s.isNetworked() { // another connection of the Telnet or serial host
+		a.splitPlain(s, at, p, dir)
+		return
+	}
 	client, spec, ctx := s.client, a.shellSpec(s.Host), s.ctx
 	go func() {
 		term, conn, err := a.openPaneShell(ctx, s, p, client, spec, nil)
@@ -91,7 +95,7 @@ func (a *App) paneOpened(s *Session, at, p *pane, dir splitDir, client *ssh.Clie
 	p.term, p.conn = term, conn
 	s.panes.focus, s.panes.zoomed, s.panes.refocus = p, false, true
 	s.panes.opened(p)
-	if !s.isLocal() {
+	if s.hasServer() {
 		a.startPane(s, p, spec, false)
 		conn.start()
 	}
@@ -158,9 +162,9 @@ func (a *App) paneExited(s *Session, p *pane) {
 		return // a terminal opened since, in its place
 	}
 	switch {
-	case s.isLocal() && s.split():
+	case s.isPlain() && s.split():
 		a.closePane(s, p)
-	case s.isLocal():
+	case s.isPlain():
 		s.status, s.err = statusClosed, errShellExited
 	case s.cancel == nil: // the user disconnected
 	case !s.split():
