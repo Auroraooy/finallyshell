@@ -9,7 +9,7 @@ import (
 )
 
 // Dir is where the app keeps its files: $FINALLYSHELL_DIR, else
-// <user config dir>/finallyshell.
+// <user config dir>/afinallyshell.
 func Dir() string {
 	if d := os.Getenv("FINALLYSHELL_DIR"); d != "" {
 		return d
@@ -18,7 +18,7 @@ func Dir() string {
 	if err != nil {
 		d = "."
 	}
-	return filepath.Join(d, "finallyshell")
+	return filepath.Join(d, "afinallyshell")
 }
 
 // Settings are the app's preferences.

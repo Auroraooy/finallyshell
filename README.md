@@ -43,6 +43,7 @@
 > - OpenWrt / router command presets and extra command presets (opkg / apk groups)
 > - Monitor fixes for CPU, memory and process lists, plus memory usage percentage and per-process memory share
 > - Imported key names default to the folder containing the private key
+> - The custom build uses its own identity `AFinallyshell` / `dev.afinallyshell.app` (config folder `%APPDATA%\afinallyshell`, credential service `afinallyshell`); automatic update checks are off by default and update checks point to this fork
 > - Version pinned to `0.5.15`
 >
 > See [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md) for the detailed classification, affected files and merge notes.

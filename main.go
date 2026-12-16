@@ -363,7 +363,7 @@ func (p *platform) ShowTransfers(count int, progress float64) {
 func (p *platform) TempDir() string {
 	dir, err := mygo.App.Path(mygo.PathCache)
 	if err != nil || dir == "" {
-		dir = filepath.Join(os.TempDir(), "finallyshell")
+		dir = filepath.Join(os.TempDir(), "afinallyshell")
 	}
 	return filepath.Join(dir, "opened")
 }

@@ -43,6 +43,7 @@
 > - 新增 OpenWrt/路由器命令预设与扩展命令预设（opkg / apk 分组）
 > - 修复服务器监控的 CPU、内存、命令列表数据；新增内存占用百分比与进程内存占比显示
 > - 密钥导入时默认名称改为私钥所在文件夹名
+> - 自定义版使用独立应用标识 `AFinallyshell` / `dev.afinalyshell.app`（配置目录 `%APPDATA%\afinallyshell`、凭据服务 `afinallyshell`），自动检查更新默认关闭，更新检查指向本 fork
 > - 版本号固定为 `0.5.15`
 >
 > 详细的分类、涉及文件与后续并入建议见 [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md)。

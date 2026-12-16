@@ -34,11 +34,11 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
-// AppTitle says "Finallyshell"
+// AppTitle says "AFinallyshell"
 // in the language the app shows.
 func AppTitle() string { return In(i18n.Locale()).AppTitle() }
 
-// AppTitle says "Finallyshell"
+// AppTitle says "AFinallyshell"
 // in the language of msgs.
 func (msgs Messages) AppTitle() string {
 	return Catalog.Format(msgs.locale, "appTitle", nil)
@@ -5456,11 +5456,11 @@ func (msgs Messages) ConfirmCloseSessionNote() string {
 	return Catalog.Format(msgs.locale, "confirmCloseSessionNote", nil)
 }
 
-// ConfirmQuitTitle says "Quit Finallyshell?"
+// ConfirmQuitTitle says "Quit AFinallyshell?"
 // in the language the app shows.
 func ConfirmQuitTitle() string { return In(i18n.Locale()).ConfirmQuitTitle() }
 
-// ConfirmQuitTitle says "Quit Finallyshell?"
+// ConfirmQuitTitle says "Quit AFinallyshell?"
 // in the language of msgs.
 func (msgs Messages) ConfirmQuitTitle() string {
 	return Catalog.Format(msgs.locale, "confirmQuitTitle", nil)
@@ -5976,11 +5976,11 @@ func (msgs Messages) EditorConflictBody() string {
 	return Catalog.Format(msgs.locale, "editorConflictBody", nil)
 }
 
-// TrayShow says "Show Finallyshell"
+// TrayShow says "Show AFinallyshell"
 // in the language the app shows.
 func TrayShow() string { return In(i18n.Locale()).TrayShow() }
 
-// TrayShow says "Show Finallyshell"
+// TrayShow says "Show AFinallyshell"
 // in the language of msgs.
 func (msgs Messages) TrayShow() string {
 	return Catalog.Format(msgs.locale, "trayShow", nil)

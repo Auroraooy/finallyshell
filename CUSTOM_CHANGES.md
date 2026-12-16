@@ -26,6 +26,7 @@
 | F6 | 密钥导入默认名称改为私钥所在文件夹名（`~/.ssh` 或无有效目录名时回退到文件名） | `internal/app/keyimport.go`、`keymanager_test.go` | 只改命名逻辑，密钥管理核心未动；与上游密钥功能相容性高 |
 | F7 | 主机/文件夹 ID 使用原子递增时间戳，避免同一时钟刻度生成重复 ID | `internal/config/hosts.go`（`nextIDStamp`、`NewHostID`、`NewFolderID`） | 与 F1 同文件，改动很小；可在冲突时保留上游实现后单独补入 |
 | F8 | 版本与文档：固定版本号为 `0.5.15`、补充 CHANGELOG 与本分支说明 | `mygo.json`、`CHANGELOG.md`、`README.md`、`README.zh-CN.md`、`CUSTOM_CHANGES.md` | 发布前按需更新，不属于运行时代码 |
+| F9 | 自定义版独立身份与更新隔离：应用名 `AFinallyshell`、identifier `dev.afinallyshell.app`；配置目录改为 `%APPDATA%\afinallyshell`，凭据服务改为 `afinallyshell`；自动检查更新默认关闭，更新源改为本 fork；窗口标题/托盘名称同步改为 AFinallyshell | `mygo.json`、`updates.go`、`updates_test.go`、`internal/config/config.go`、`keychain.go`、`main.go`、`locales/en.json`、`locales/zh-Hans.json`、`locales/catalog_gen.go` | 用于和官方 Finallyshell 共存；后续改动应用名/标识或更新源时需同步 `updates_test.go` 和安装脚本生成结果 |
 
 ## 三、后续并入上游新版本的建议
 

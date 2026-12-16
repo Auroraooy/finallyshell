@@ -10,18 +10,18 @@ import (
 	"github.com/egoist/mygo/plugins/updater/native"
 )
 
-// useUpdater adds MyGo's update window, in native UI. It checks for
-// updates in the background, a day apart, unless the user turned that off
-// (Options › General), and keeps the user's choices in updater.json in the
-// user data folder. The releases it reads, and the key their updates are
-// signed with, are updates in mygo.json.
+// useUpdater adds MyGo's update window, in native UI. Automatic checks
+// are off by default; the user can turn them on in Options › General. It
+// keeps the user's choices in updater.json in the user data folder. The
+// releases it reads, and the key their updates are signed with, are
+// updates in mygo.json.
 //
 // Its Language is left empty: the window then speaks App.Locale, the
 // language the app shows, which follows the app's Language setting
 // through App.SetLocale, also when the user changes it while the app runs.
 // A Language set here would keep the window in the one the app started in.
 func useUpdater() {
-	mygo.Use(native.New(updater.Options{}))
+	mygo.Use(native.New(updater.Options{DisableAutomaticChecks: true}))
 }
 
 // canUpdate is mygo.Updater.Enabled, asked once: it tries to write where

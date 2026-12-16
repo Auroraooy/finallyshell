@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Finallyshell",
+  "appTitle": "AFinallyshell",
   "notConnected": "Not connected",
   "copy": "Copy",
   "readingServerInfo": "Reading server info…",
@@ -705,7 +705,7 @@
   "optionAgentIconsNote": "While Claude Code, Codex, Gemini CLI or another coding agent runs in a session's shell, its logo shows next to the tab's name. The app reads the server's /proc over an exec channel to tell, so it needs a Linux server whose host has the exec channel on.",
   "confirmCloseSessionTitle": "Close SSH session ‘{name}’?",
   "confirmCloseSessionNote": "This will end the SSH connection and cancel any active file transfers.",
-  "confirmQuitTitle": "Quit Finallyshell?",
+  "confirmQuitTitle": "Quit AFinallyshell?",
   "confirmQuitBody": "{count, plural, one {# session is open. Quitting disconnects it.} other {# sessions are open. Quitting disconnects them.}}",
   "@confirmQuitBody": {
     "placeholders": {
@@ -794,7 +794,7 @@
   "editorConflict": "{name} changed on the server",
   "editorConflictGone": "{name} was removed from the server",
   "editorConflictBody": "It changed after you opened it. Overwrite it with your text, or reload it from the server? Undo brings your text back after a reload.",
-  "trayShow": "Show Finallyshell",
+  "trayShow": "Show AFinallyshell",
   "trayQuit": "Quit",
   "optionsUpdates": "Updates",
   "updatesVersion": "Current version: {version}",
